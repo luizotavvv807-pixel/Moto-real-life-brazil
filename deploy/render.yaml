@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: moto-real-life-brazil-server
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: ADMIN_EMAIL
+        value: luizotavvv807@gmail.com
+      - key: ADMIN_SETUP_CODE
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true

@@ -1,0 +1,18 @@
+{
+  "name": "moto-real-life-brazil",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Protótipo 3D de mundo aberto de motos com multiplayer WebSocket",
+  "main": "server/server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server/server.js",
+    "postinstall": "node scripts/vendor-three.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0",
+    "three": "0.160.0"
+  }
+}

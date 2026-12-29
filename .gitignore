@@ -1,0 +1,6 @@
+node_modules/
+server/data/
+client/vendor/three.module.js
+android/.gradle/
+android/local.properties
+android/app/build/

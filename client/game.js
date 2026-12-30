@@ -364,7 +364,7 @@ const screens=['authScreen','mainMenu','garage','settings','pauseMenu','onlineMe
 let audioCtx=null,engineOsc=null,engineGain=null,engineFilter=null;
 
 // Dynamic world clock and weather. Visual effects are intentionally lightweight for mobile.
-let worldTimeMode=1,weatherMode='clear',environmentTick=0;
+let worldTimeMode=0,weatherMode='clear',environmentTick=0;
 const skyDay=new THREE.Color(0x9bc2d5),skySunset=new THREE.Color(0xd58a62),skyNight=new THREE.Color(0x081323);
 const rainCount=isMobile?180:420,rainPositions=new Float32Array(rainCount*3);
 for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*90;rainPositions[i*3+1]=Math.random()*45;rainPositions[i*3+2]=(Math.random()-.5)*90;}

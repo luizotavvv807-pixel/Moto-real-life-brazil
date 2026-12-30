@@ -1,0 +1,34 @@
+name: Import CC0 vehicle GLB models
+
+on:
+  push:
+    paths:
+      - ".github/workflows/import-vehicle-models.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  download-models:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Use Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Download and validate CC0 GLB files
+        run: node scripts/download-vehicle-models.js
+      - name: Commit model files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client/models
+          if git diff --cached --quiet; then
+            echo "No model changes."
+            exit 0
+          fi
+          git commit -m "Add CC0 GLB models for all vehicles"
+          git push

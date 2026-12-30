@@ -1005,8 +1005,12 @@ function setAuthMessage(t){document.getElementById('authStatus').textContent=t}
 function applySignedIn(user){authUser=user;document.getElementById('signedInAs').textContent='Conectado: '+user.name+' · '+user.email+' · '+(user.role==='admin'?'ADMINISTRADOR':'JOGADOR');document.getElementById('authScreen').classList.add('hidden');showScreen('mainMenu')}
 async function authRequest(path,body){const headers={'Content-Type':'application/json'};if(authToken)headers.Authorization='Bearer '+authToken;const r=await fetch(apiBase()+path,{method:'POST',headers,body:JSON.stringify(body)});const data=await r.json().catch(()=>({error:'Resposta inválida do servidor.'}));if(!r.ok)throw new Error(data.error||'Falha de autenticação.');return data}
 async function loginOrRegister(mode){const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;const name=document.getElementById('authName').value.trim();if(mode==='register'&&name.length<3){setAuthMessage('Escolha um nick com pelo menos 3 caracteres.');return}if(!email||!password){setAuthMessage('Preencha e-mail e senha.');return}setAuthMessage('Conectando ao servidor...');try{const data=await authRequest(mode==='register'?'/api/register':'/api/login',{email,password,name});authToken=data.token;authUser=data.user;localStorage.setItem('mrlAuthToken',authToken);const base=apiBase();if(base){const wsUrl=base.replace(/^https:/,'wss:').replace(/^http:/,'ws:');document.getElementById('serverUrl').value=wsUrl;document.getElementById('serverUrl2').value=wsUrl;}setAuthMessage('Conta conectada.');await loadCloudSave();applySignedIn(authUser)}catch(e){setAuthMessage(e.message)}}
-document.getElementById('loginBtn')?.addEventListener('click',event=>{event.preventDefault();loginOrRegister('login')});
-document.getElementById('registerBtn')?.addEventListener('click',event=>{event.preventDefault();loginOrRegister('register')});
+window.addEventListener('mvr-authenticated',async event=>{
+ const detail=event.detail||{};if(!detail.token||!detail.user)return;
+ authToken=detail.token;authUser=detail.user;
+ try{await loadCloudSave();}catch(error){console.warn('Falha ao carregar save após login:',error);}
+ applySignedIn(authUser);
+});
 document.getElementById('logoutBtn')?.addEventListener('click',()=>{cloudSaveReady=false;clearTimeout(cloudSaveTimer);authToken='';authUser=null;localStorage.removeItem('mrlAuthToken');if(ws){ws.close();ws=null}showScreen('authScreen');setAuthMessage('Você saiu da conta.')});
 (async()=>{
  showScreen('authScreen');

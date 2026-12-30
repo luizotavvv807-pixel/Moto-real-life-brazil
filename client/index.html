@@ -154,6 +154,29 @@
 #mainMenu .menuFooter{margin-top:28px;color:#8fa9bb;font-size:9px;letter-spacing:2px}
 @media(orientation:portrait){#mainMenu .mainMenuPanel{min-height:auto;align-items:center;text-align:center}#mainMenu .mainMenuActions{width:min(380px,90%)} }
 @media(max-height:520px) and (orientation:landscape){#mainMenu .mainMenuPanel{min-height:94vh;padding:16px 32px}#mainMenu .logo{font-size:36px}#mainMenu .mainMenuActions{margin-top:14px;gap:6px;width:310px}#mainMenu .mainMenuActions .menuBtn{min-height:42px;padding:9px 15px;font-size:13px}#mainMenu .menuWelcome{margin-top:8px}#mainMenu .menuFooter{margin-top:10px}}
+
+/* MENU PRINCIPAL MOTO VIDA REAL BRASIL — painel horizontal */
+#mainMenu{padding:0;background:
+ radial-gradient(ellipse at 78% 45%,rgba(16,91,128,.18),transparent 42%),
+ linear-gradient(115deg,rgba(3,9,16,.97) 0%,rgba(4,17,28,.88) 48%,rgba(3,9,16,.72) 100%);}
+#mainMenu .mainMenuPanel{width:min(1180px,96vw);height:min(690px,92vh);max-height:92vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(22px,5vw,64px);border:1px solid #39bfff88;border-radius:24px;position:relative;overflow:hidden;background:
+ radial-gradient(ellipse at 78% 50%,rgba(19,105,146,.22),transparent 48%),
+ linear-gradient(110deg,rgba(5,15,25,.98),rgba(7,25,39,.86));box-shadow:0 24px 90px #000d,0 0 42px #078bd533;}
+#mainMenu .mainMenuPanel:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 0%,transparent 48%,rgba(49,182,242,.08) 100%);border-radius:inherit}
+#mainMenu .menuBrand,#mainMenu .mainMenuActions,#mainMenu .menuFooter{position:relative;z-index:1}
+#mainMenu .menuBrand{max-width:620px}
+#mainMenu .menuBrandSmall{color:#78d9ff;font-weight:900;font-size:11px;letter-spacing:3px;margin-bottom:12px}
+#mainMenu .logo{font-size:clamp(36px,7vw,76px);line-height:.98;letter-spacing:-2px;text-shadow:0 5px 22px #000}
+#mainMenu .logo span{color:#36baff}
+#mainMenu .menuWelcome{margin-top:16px;color:#bdd7e8;font-size:12px}
+#mainMenu .mainMenuActions{width:min(370px,100%);display:flex;flex-direction:column;gap:9px;margin-top:30px}
+#mainMenu .menuBtn{margin:0;min-height:58px;text-align:left;padding:16px 22px;border-radius:13px;font-size:16px;letter-spacing:1px;background:linear-gradient(100deg,#087fbd,#159fdb);border:1px solid #71d9ff77;box-shadow:0 7px 24px #0008}
+#mainMenu .menuBtn.alt{background:linear-gradient(100deg,#1b3042,#142536);border-color:#8adfff55}
+#mainMenu .menuBtn.garageMenuBtn{background:linear-gradient(100deg,#102a3e,#0b1b2a);border-color:#38bfff88}
+#mainMenu .menuBtn:active{transform:scale(.985);filter:brightness(1.2)}
+#mainMenu .menuFooter{margin-top:22px;color:#83a8bf;font-size:10px;letter-spacing:2px}
+@media(max-width:700px){#mainMenu .mainMenuPanel{width:96vw;height:92vh;padding:22px;border-radius:16px}#mainMenu .mainMenuActions{width:min(330px,100%);margin-top:24px}#mainMenu .menuBtn{min-height:52px;font-size:14px}}
+
 </style><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head><body>
 <canvas id="game"></canvas><div id="rotate"><div><span>↻</span>GIRE O CELULAR PARA JOGAR<br><small style="font-size:12px;color:#9db2c5">Este jogo foi feito para a tela deitada.</small></div></div>
 <div id="hud"><div id="brand">MOTO REAL LIFE <span style="color:#55c6ff">BRAZIL</span></div><div id="status">Mundo carregado • Offline</div><div id="hint">WASD / SETAS • PILOTE LIVREMENTE</div><div id="gpsNav">GPS • Sem destino ativo</div><div id="speed">0 <small>KM/H</small></div><canvas id="miniMap" width="300" height="300" aria-label="Minimapa"></canvas><div id="gearBox">MARCHA <span id="gear">1</span> · <span id="rpm">1.200</span> RPM · <span id="fuel">100</span>%</div><div id="missionToast">Explore o mapa e escolha uma atividade.</div><button id="pause">Ⅱ</button><div id="extras"><button class="ctrl small" id="camera">CÂMERA</button><button class="ctrl small" id="quality">QUALIDADE</button></div><div id="hudEdit"><button id="editHud">EDITAR HUD</button></div><div id="shiftControls"><button id="gearDown">− M</button><button id="clutch">EMBREAGEM</button><button id="gearUp">M +</button></div><div id="controls"><div class="pad"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div><div class="pad" id="rightpad"><button class="ctrl" data-key="brake" id="brake">FREIO</button><button class="ctrl" data-key="gas" id="gas">ACELERAR</button></div></div><div id="gameActions"><button id="phoneBtn">CELULAR</button><button id="jobBtn">TRABALHO</button><button id="raceBtn">CORRIDA</button><button id="fuelBtn">POSTO</button><button id="stealBtn">ROUBAR MOTO</button><button id="chopBtn">DESMANCHE</button><button id="checkpointBtn">BLITZ</button><button id="mapBtn">MAPA</button><button id="wheelieBtn" data-extra>GRAU</button><button id="weatherBtn" data-extra>CLIMA</button><button id="timeBtn" data-extra>DIA</button><button id="modeBtn">DESCER</button><button id="interactBtn">INTERAGIR</button><button id="jumpBtn">PULAR</button><button id="sprintBtn">CORRER</button><button id="crouchBtn">AGACHAR</button></div></div>

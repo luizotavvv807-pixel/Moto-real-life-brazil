@@ -3,28 +3,28 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 
 const canvas=document.querySelector('#game');
 const isMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!isMobile,powerPreference:'low-power'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.25));
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.75));
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.BasicShadowMap;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc2d5); scene.fog=new THREE.Fog(0x9bc2d5,140,760);
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1300);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc2d5); scene.fog=new THREE.Fog(0x9bc2d5,650,5200);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,9000);
 const hemi=new THREE.HemisphereLight(0xcce8ff,0x536044,2.0);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffe0b5,2.2);sun.position.set(-90,140,70);sun.castShadow=!isMobile;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe0b5,2.2);sun.position.set(-90,140,70);sun.castShadow=!isMobile;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
 const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
 const asphalt=mat(0x30343a),lineMat=mat(0xf4e7bd),grass=mat(0x4e7541),sidewalk=mat(0x9b9b91),concrete=mat(0xaaa99f),glass=new THREE.MeshStandardMaterial({color:0x385b70,roughness:.25,metalness:.25}),dark=mat(0x11151b,.55,.2),red=mat(0xc62922,.35,.3),rubber=mat(0x101114),chrome=mat(0x9daab1,.25,.8);
 function box(parent,x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=!isMobile;o.receiveShadow=!isMobile;parent.add(o);return o}
 function cylinder(parent,x,y,z,r1,r2,h,m,rotZ=0){let o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,12),m);o.position.set(x,y,z);o.rotation.z=rotZ;o.castShadow=true;parent.add(o);return o}
-const ground=box(scene,0,-.35,0,5000,.5,5000,grass);
+const ground=box(scene,0,-.35,0,15000,.5,15000,grass);
 const buildingColliders=[];
-const road=box(scene,0,-.08,0,15,.12,4700,asphalt);
-for(let z=-2300;z<2300;z+=24)box(scene,0,.0,z,.18,.025,8,lineMat);
+const road=box(scene,0,-.08,0,15,.12,14100,asphalt);
+for(let z=-6900;z<6900;z+=24)box(scene,0,.0,z,.18,.025,8,lineMat);
 // Perimeter roads make the playable 5 km world navigable beyond the central town.
-for(const x of [-1120,1120]){box(scene,x,-.08,0,12,.12,4700,asphalt);for(let z=-2300;z<2300;z+=48)box(scene,x,.0,z,.18,.025,8,lineMat);}
-for(const z of [-1120,1120]){box(scene,0,-.08,z,4700,.12,12,asphalt);for(let x=-2300;x<2300;x+=48)box(scene,x,.0,z,.18,.025,8,lineMat);}
-for(const x of [-1140,1140])for(const z of [-1140,1140]){const sign=box(scene,x,.9,z,1.2,1.8,.12,mat(0x236b91));sign.rotation.y=Math.PI/4;}
+for(const x of [-3360,3360]){box(scene,x,-.08,0,12,.12,14100,asphalt);for(let z=-6900;z<6900;z+=48)box(scene,x,.0,z,.18,.025,8,lineMat);}
+for(const z of [-3360,3360]){box(scene,0,-.08,z,14100,.12,12,asphalt);for(let x=-6900;x<6900;x+=48)box(scene,x,.0,z,.18,.025,8,lineMat);}
+for(const x of [-3380,3380])for(const z of [-3380,3380]){const sign=box(scene,x,.9,z,1.2,1.8,.12,mat(0x236b91));sign.rotation.y=Math.PI/4;}
 // Expanded fictional Brazilian town: cross streets and neighborhood blocks.
 for(const x of [-260,-190,-120,-50,50,120,190,260]){box(scene,x,-.07,0,10,.13,900,asphalt);for(let z=-420;z<430;z+=18)box(scene,x,-.005,z,.16,.02,7,lineMat)}
 for(const z of [-300,-210,-120,0,120,240,330]){box(scene,0,-.07,z,620,.13,9,asphalt);for(let x=-300;x<310;x+=18)box(scene,x,-.005,z,.16,.02,6,lineMat)}
@@ -92,7 +92,7 @@ for(const z of [-340,-220,-100,20,140,260,380])for(let side of [-1,1]){
 // Curbs, road lamps and trees
 const windTrees=[];
 let windWaveFrame=0;
-for(let z=-2280;z<2300;z+=64){
+for(let z=-6900;z<6900;z+=64){
  for(let s of [-1,1]){
   box(scene,s*12,.12,z,.18,5,.18,dark);box(scene,s*12,2.6,z,.12,.12,.12,chrome);
   const trunk=cylinder(scene,s*20,1.4,z,.25,.32,2.8,mat(0x68452c));

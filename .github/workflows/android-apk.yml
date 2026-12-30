@@ -5,12 +5,27 @@ on:
     branches: [main]
     paths:
       - 'android/**'
+      - 'client/**'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/android-apk.yml'
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - name: Install game dependencies and vendor Three.js
+        run: npm ci
+      - name: Bundle game for offline Android mode
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp -R client/. android/app/src/main/assets/www/
+          test -s android/app/src/main/assets/www/vendor/three.module.js
+          test -s android/app/src/main/assets/www/index.html
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -18,13 +33,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+      - name: Build Android APK
         run: gradle --no-daemon --stacktrace assembleDebug
         working-directory: android
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: moto-vida-real-brasil-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk

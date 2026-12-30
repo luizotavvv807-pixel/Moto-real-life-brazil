@@ -103,3 +103,17 @@ O navegador agora importa o Three.js de `client/vendor/three.module.js`, em vez 
 - Catálogo de propriedades ampliado com casas de praia, casas modernas, sobrado e mansões.
 
 Os elementos desta expansão são construídos proceduralmente com geometria low-poly do Three.js para manter o custo gráfico reduzido em celulares modestos. O mapa não é uma reprodução nem uma comparação em escala com o PG2.
+
+
+## Expansão de jogabilidade e mundo (29/12/2026)
+- Terreno ampliado para 5.000 × 5.000 unidades, com vias perimetrais e limites de exploração ampliados.
+- Comando de grau/empinada: segure o botão GRAU no celular ou pressione X no teclado enquanto estiver pilotando uma moto em movimento.
+- Alternância visual entre dia, pôr do sol e noite.
+- Clima alternável entre céu limpo e chuva, com partículas leves ajustadas para dispositivos móveis.
+- Minimapa alternável pelo botão MAPA, com posição do piloto e marcador da entrega.
+- Novos controles de clima e horário no HUD.
+
+## Verificação automatizada
+O workflow `.github/workflows/validate-game.yml` executa `npm ci`, verifica a sintaxe dos módulos JavaScript e confere a presença dos novos elementos do HUD em cada push e pull request.
+
+**Limites que permanecem:** esta atualização não transforma o protótipo em um GTA completo. O mapa é expandido por terreno e estradas perimetrais, mas não tem densidade urbana uniforme em toda a área. O sistema de grau é uma inclinação visual básica, não uma simulação física avançada. Chuva e ciclo de horário são efeitos visuais; não há aquaplanagem, poças dinâmicas ou iluminação global noturna. O minimapa mostra vias e posição do jogador, sem navegação por rotas detalhadas. Multiplayer, persistência de conta/progresso e hospedagem pública continuam exigindo infraestrutura e testes próprios. A verificação automatizada de sintaxe não substitui teste de gameplay em navegador e Android.

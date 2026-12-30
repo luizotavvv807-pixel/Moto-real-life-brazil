@@ -95,7 +95,7 @@ const environmentPrototypes={};
 const environmentInstances=[];
 function applyEnvironmentModel(instance,source){
  if(instance.userData.environmentModelApplied)return;
- instance.children.forEach(child=>{child.visible=false});
+ instance.children.forEach((child,index)=>{if(instance.userData.environmentBaseChildCount===undefined||index<instance.userData.environmentBaseChildCount)child.visible=false});
  const visual=source.clone(true);
  const raw=new THREE.Box3().setFromObject(visual);
  const size=raw.getSize(new THREE.Vector3());
@@ -117,7 +117,7 @@ function registerEnvironmentModel(instance,type,height,rotation=0){
  environmentInstances.push(instance);
  if(environmentPrototypes[type])applyEnvironmentModel(instance,environmentPrototypes[type]);
 }
-for(const type of ['realistic-city-building','realistic-house','red-brick-house','realistic-green-tree','coconut-palm-tree','realistic-human','double-arm-street-lamp']){
+for(const type of ['realistic-city-building','realistic-house','red-brick-house','realistic-green-tree','coconut-palm-tree','realistic-human','double-arm-street-lamp','blue-hatchback-car','silver-sedan-car','blue-pickup-truck','jdm-tuner-sports-car','1960s-fastback-coupe']){
  environmentLoader.load(new URL('./models/'+type+'.glb',import.meta.url).href,gltf=>{
   environmentPrototypes[type]=gltf.scene;
   for(const instance of environmentInstances)if(instance.userData.environmentModelType===type)applyEnvironmentModel(instance,gltf.scene);
@@ -503,7 +503,11 @@ function car(x,z,color){
  box(g,0,.62,2.02,2.05,.22,.16,chrome);box(g,0,.62,-2.02,2.05,.22,.16,dark);
  for(let wx of [-1,1])for(let wz of [-1.25,1.25]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,12),rubber);w.rotation.z=Math.PI/2;w.position.set(wx,.42,wz);g.add(w);g.userData.wheels.push(w);}
  for(let side of [-1,1]){const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.18,.08),new THREE.MeshStandardMaterial({color:0xffefc2,emissive:0x55431d}));head.position.set(side*.63,.95,2.03);g.add(head);const tail=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.08),new THREE.MeshStandardMaterial({color:0xb51f24,emissive:0x421014}));tail.position.set(side*.65,.92,-2.03);g.add(tail);}
- g.position.set(x,0,z);return g;
+ g.position.set(x,0,z);
+ const trafficAssets=['blue-hatchback-car','silver-sedan-car','blue-pickup-truck','jdm-tuner-sports-car','1960s-fastback-coupe'];
+ g.userData.environmentBaseChildCount=g.children.length;
+ registerEnvironmentModel(g,trafficAssets[Math.abs(Math.round(z/58))%trafficAssets.length],1.65,Math.random()<.5?0:Math.PI);
+ return g;
 }
 const traffic=[];for(let i=0;i<13;i++)traffic.push({obj:car((i%2?1:-1)*(3.8),-360+i*58,[0xd5d8dc,0x225e9a,0x9c2b22,0xe1c64e][i%4]),speed:5+(i%4)*2,dir:i%2?1:-1});
 // Viatura policial leve: carro low-poly com identificação e giroflex animado.

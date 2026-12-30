@@ -1,4 +1,5 @@
 const { spawn } = require('node:child_process');
+const WebSocket = require('ws');
 const { mkdtempSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
@@ -9,13 +10,14 @@ const { join } = require('node:path');
   const base = 'http://127.0.0.1:' + port;
   const child = spawn(process.execPath, ['server/server.js'], {
     cwd: process.cwd(),
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, SESSION_SECRET: 'test-only-secret-not-for-production', NODE_ENV: 'test' },
+    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, SESSION_SECRET: 'test-only-secret-not-for-production', NODE_ENV: 'test', WS_HEARTBEAT_MS: '100', WS_TIMEOUT_MS: '350' },
     stdio: 'ignore'
   });
   const request = async (path, options = {}) => {
     const response = await fetch(base + path, options);
     return { status: response.status, body: await response.json() };
   };
+  let socket;
   try {
     let healthy = false;
     for (let i = 0; i < 40; i++) {
@@ -39,8 +41,16 @@ const { join } = require('node:path');
     if (loaded.status !== 200 || loaded.body.save?.money !== sample.money || loaded.body.save?.position?.x !== sample.position.x || loaded.body.save?.weather !== 'rain') {
       throw new Error('Cloud save round-trip mismatch: ' + JSON.stringify(loaded.body));
     }
-    console.log('Smoke test OK: health, registration, authenticated save, access control and cloud save round-trip.');
+    socket = await new Promise((resolve, reject) => {
+      const client = new WebSocket('ws://127.0.0.1:' + port + '/?token=' + encodeURIComponent(token));
+      client.once('open', () => resolve(client));
+      client.once('error', reject);
+    });
+    await new Promise(resolve => setTimeout(resolve, 900));
+    if (socket.readyState !== WebSocket.OPEN) throw new Error('Idle authenticated multiplayer session was disconnected despite heartbeat pongs.');
+    console.log('Smoke test OK: health, registration, authenticated save, access control, cloud save round-trip and idle WebSocket heartbeat.');
   } finally {
+    if (socket && socket.readyState === WebSocket.OPEN) socket.close();
     child.kill();
     rmSync(dataDir, { recursive: true, force: true });
   }

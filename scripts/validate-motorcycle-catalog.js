@@ -1,9 +1,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync('client/game.js', 'utf8');
-const match = source.match(/const vehicleCatalog=\\[([\\s\\S]*?)\\n\\];/);
+const match = source.match(/const vehicleCatalog=\[([\s\S]*?)\n\];/);
 if (!match) throw new Error('vehicleCatalog not found');
-const bikes = [...match[1].matchAll(/\\{name:'([^']+)',type:'moto'[\\s\\S]*?asset:'([^']+)'/g)]
+const bikes = [...match[1].matchAll(/\{name:'([^']+)',type:'moto'[\s\S]*?asset:'([^']+)'/g)]
   .map(([, name, asset]) => ({ name, asset }));
 if (!bikes.length) throw new Error('No motorcycle entries found');
 const names = new Set();

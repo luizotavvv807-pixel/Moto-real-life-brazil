@@ -11,7 +11,7 @@ import android.graphics.Color;
 
 public class MainActivity extends Activity {
     // Depois de hospedar a pasta client, troque pelo endereço HTTPS do jogo.
-    private static final String GAME_URL = "https://SEU-SITE-DO-JOGO.example";
+    private static final String GAME_URL = "https://moto-real-life-brazil-server-rhjn.onrender.com";
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().getDecorView().setSystemUiVisibility(

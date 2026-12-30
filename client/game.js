@@ -712,7 +712,7 @@ function attachExternalVehicleModel(target,asset,type='moto'){
   target.userData.externalModel=true;
  }).catch(err=>{gltfCache.delete(asset);console.warn('Modelo GLB não carregou; mantendo modelo interno:',asset,err);});
 }
-let bike=makeBike();scene.add(bike);bike.position.set(0,0,8);bike.userData.name='Street 160';let personalBike=bike;attachExternalVehicleModel(bike,'red-commuter-motorcycle','moto');
+let bike=makeBike();scene.add(bike);bike.position.set(174,0,-250);bike.userData.name='Street 160';let personalBike=bike;attachExternalVehicleModel(bike,'red-commuter-motorcycle','moto');
 const npcMotorcycles=[];let stolenMotorcycle=null;
 function createNpcMotorcycles(){const spots=[[18,-24],[-17,-72],[25,-132],[-24,-190]];spots.forEach((p,i)=>{const obj=makeBike([0x236fa8,0xc52b31,0x25282d,0x8b8f93][i],'street');obj.position.set(p[0],0,p[1]);obj.rotation.y=i%2?Math.PI:0;obj.userData.type='moto';obj.userData.name=['CG 160 do morador','Fazer do morador','Moto preta do morador','Moto urbana do morador'][i];obj.userData.npcCruise=true;obj.userData.npcBaseZ=p[1];obj.userData.npcPhase=i*1.7;obj.userData.npcSpeed=.65+i*.12;obj.userData.marketPrice=[10000,12000,9000,8000][i];scene.add(obj);attachExternalVehicleModel(obj,['blue-street-motorbike','red-sport-bike-motorcycle','black-cruiser-motorcycle','naked-street-motorcycle'][i],'moto');npcMotorcycles.push(obj)})}
 createNpcMotorcycles();
@@ -777,6 +777,7 @@ document.getElementById('start').onclick=async()=>{
  enterGame();
  if(authToken){connect(url,authUser?.name||'Piloto')}else{say('Modo offline iniciado. Crie uma conta depois para salvar na nuvem.')}
 };
+window.__mvrStartGame=document.getElementById('start').onclick;
 document.getElementById('openCareer')?.addEventListener('click',()=>{refreshCareer();showScreen('career')});document.getElementById('openProperties').onclick=()=>{renderProperties();showScreen('properties')};document.getElementById('openGarage').onclick=()=>showScreen('garage');document.getElementById('heroGarage')?.addEventListener('click',()=>showScreen('garage'));document.querySelectorAll('[data-menu-bike]').forEach(b=>b.onclick=()=>{showScreen('garage');const target=[...document.querySelectorAll('#vehiclePanel button')].find(x=>x.closest('.vehicleItem')?.textContent.includes(b.dataset.menuBike));if(target)target.click();else say('Abra a garagem para selecionar esta moto.');});document.getElementById('openSettings').onclick=()=>showScreen('settings');document.getElementById('onlineInfo')?.addEventListener('click',()=>showScreen('onlineMenu'));
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>showScreen('mainMenu'));
 document.querySelectorAll('[data-bike]').forEach(b=>b.onclick=()=>{const colors={red:0xc91e2b,blue:0x168bd2,black:0x17191d};bike.traverse(o=>{if(o.isMesh&&o.name==='bikePaint')o.material.color.setHex(colors[b.dataset.bike])});});
@@ -1011,67 +1012,38 @@ function queueCloudSave(){
  if(!authToken||!cloudSaveReady)return;
  clearTimeout(cloudSaveTimer);
  cloudSaveTimer=setTimeout(async()=>{
-  if(cloudSaveBusy)return;
-  cloudSaveBusy=true;
-  try{save.updatedAt=Date.now();await cloudRequest('POST',{save});}
-  catch(err){console.warn('Sincronização em nuvem indisponível:',err.message);}
-  finally{cloudSaveBusy=false;}
- },1200);
-}
-async function loadCloudSave(){
- if(!authToken)return;
- cloudSaveReady=false;
- let pushLocal=false;
- try{
-  const data=await cloudRequest('GET');
-  if(data.save&&typeof data.save==='object'&&Number(data.save.updatedAt||0)>Number(save.updatedAt||0)){
-   Object.assign(save,data.save);
-   owned.clear();for(const name of (Array.isArray(save.owned)?save.owned:[]))owned.add(name);
-   propertyOwned.clear();for(const id of (Array.isArray(save.properties)?save.properties:[]))propertyOwned.add(id);
-   if(save.position&&Number.isFinite(save.position.x)&&Number.isFinite(save.position.z)){
-    bike.position.set(THREE.MathUtils.clamp(save.position.x,-2450,2450),0,THREE.MathUtils.clamp(save.position.z,-2450,2450));
-    if(Number.isFinite(save.position.rotation))bike.rotation.y=save.position.rotation;
-   }
-   const vehicle=vehicleCatalog.find(v=>v.name===save.vehicle)||vehicleCatalog.find(v=>v.name==='Street 160');
-   if(vehicle)swapVehicle(vehicle.name);
-   outfitIndex=Number(save.jacket||0);applyRiderStyle();
-   localStorage.setItem(SAVE_KEY,JSON.stringify(save));
-   renderVehicleList();renderProperties();refreshCareer();
-   say('Progresso da sua conta carregado.');
-  }else if(!data.save){
-   save.updatedAt=Date.now();await cloudRequest('POST',{save});
-  }else pushLocal=true;
- }catch(err){console.warn('Não foi possível carregar o progresso na nuvem:',err.message);}
- cloudSaveReady=true;
- if(pushLocal)queueCloudSave();
-}
-
-function apiBase(){return window.location.origin}
-function setAuthMessage(t){document.getElementById('authStatus').textContent=t}
-document.getElementById('offlinePlayBtn')?.addEventListener('click',()=>{authToken='';authUser=null;localStorage.removeItem('mrlAuthToken');cloudSaveReady=false;if(ws){ws.close();ws=null;}document.getElementById('signedInAs').textContent='MODO OFFLINE • PROGRESSO SALVO NESTE CELULAR';showScreen('mainMenu');});
-function applySignedIn(user){authUser=user;document.getElementById('signedInAs').textContent='Conectado: '+user.name+' · '+user.email+' · '+(user.role==='admin'?'ADMINISTRADOR':'JOGADOR');document.getElementById('authScreen').classList.add('hidden');showScreen('mainMenu')}
-async function authRequest(path,body){const headers={'Content-Type':'application/json'};if(authToken)headers.Authorization='Bearer '+authToken;const r=await fetch(apiBase()+path,{method:'POST',headers,body:JSON.stringify(body)});const data=await r.json().catch(()=>({error:'Resposta inválida do servidor.'}));if(!r.ok)throw new Error(data.error||'Falha de autenticação.');return data}
-async function loginOrRegister(mode){const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;const name=document.getElementById('authName').value.trim();if(mode==='register'&&name.length<3){setAuthMessage('Escolha um nick com pelo menos 3 caracteres.');return}if(!email||!password){setAuthMessage('Preencha e-mail e senha.');return}setAuthMessage('Conectando ao servidor...');try{const data=await authRequest(mode==='register'?'/api/register':'/api/login',{email,password,name});authToken=data.token;authUser=data.user;localStorage.setItem('mrlAuthToken',authToken);const base=apiBase();if(base){const wsUrl=base.replace(/^https:/,'wss:').replace(/^http:/,'ws:');document.getElementById('serverUrl').value=wsUrl;document.getElementById('serverUrl2').value=wsUrl;}setAuthMessage('Conta conectada.');await loadCloudSave();applySignedIn(authUser)}catch(e){setAuthMessage(e.message)}}
-window.addEventListener('mvr-authenticated',async event=>{
- const detail=event.detail||{};if(!detail.token||!detail.user)return;
- authToken=detail.token;authUser=detail.user;
- try{await loadCloudSave();}catch(error){console.warn('Falha ao carregar save após login:',error);}
- applySignedIn(authUser);
-});
-document.getElementById('logoutBtn')?.addEventListener('click',()=>{cloudSaveReady=false;clearTimeout(cloudSaveTimer);authToken='';authUser=null;localStorage.removeItem('mrlAuthToken');if(ws){ws.close();ws=null}showScreen('authScreen');setAuthMessage('Você saiu da conta.')});
-(async()=>{
  showScreen('authScreen');
  if(!authToken)return;
  try{
-  const response=await fetch(apiBase()+'/api/me',{headers:{Authorization:'Bearer '+authToken}});
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),10000);
+  let response;
+  try{response=await fetch(apiBase()+'/api/me',{headers:{Authorization:'Bearer '+authToken},cache:'no-store',signal:controller.signal});}
+  finally{clearTimeout(timeout);}
   const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.user)throw new Error(data.error||'Sessão inválida.');
+  if(response.status===401||response.status===403){
+   authToken='';authUser=null;localStorage.removeItem('mrlAuthToken');
+   showScreen('authScreen');setAuthMessage('Sua sessão expirou. Entre novamente.');
+   return;
+  }
+  if(!response.ok)throw new Error(data.error||'Não foi possível validar a sessão.');
+  if(!data.user)throw new Error('Resposta inválida ao validar a sessão.');
   authUser=data.user;
   await loadCloudSave();
   applySignedIn(authUser);
  }catch(error){
-  authToken='';authUser=null;localStorage.removeItem('mrlAuthToken');
-  showScreen('authScreen');setAuthMessage('Entre novamente para continuar.');
+  // Falha de rede não significa sessão inválida: mantenha o token para a próxima abertura.
+  if(error.name==='AbortError'||error instanceof TypeError||!navigator.onLine){
+   const label=document.getElementById('signedInAs');
+   if(label)label.textContent='CONTA SALVA • SEM CONEXÃO • VALIDAÇÃO PENDENTE';
+   showScreen('mainMenu');
+   setAuthMessage('Sem internet. Você pode jogar offline; sua conta será validada quando a conexão voltar.');
+   return;
+  }
+  const label=document.getElementById('signedInAs');
+  if(label)label.textContent='CONTA SALVA • VALIDAÇÃO PENDENTE';
+  showScreen('mainMenu');
+  setAuthMessage('Não foi possível validar agora. Sua sessão foi preservada.');
  }
 })();
 refreshCareer();renderVehicleList();renderProperties();

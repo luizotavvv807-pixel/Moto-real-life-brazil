@@ -1,5 +1,5 @@
-const CACHE = "mvrb-shell-v1";
-const SHELL = ["./", "./index.html", "./game.js", "./auth.js", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "mvrb-shell-v2";
+const SHELL = ["./", "./index.html", "./menu.js", "./game.js", "./auth.js", "./vendor/three.module.js", "./vendor/GLTFLoader.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));

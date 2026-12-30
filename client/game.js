@@ -801,7 +801,8 @@ function connect(url,name){
 // Career, economy and arcade activities. Progress is saved locally on this device.
 const SAVE_KEY='motoRealLifeBrazilSaveV2';
 let save={money:500,dirtyMoney:0,bankHistory:[],rep:0,jobs:0,upgrade:0,heat:0,mission:null,fuel:100,engine:1,vehicle:'Street 160',jacket:0,helmet:0,gearMode:'MANUAL',compactHud:false,policeEnabled:true,properties:[]};
-try{save={...save,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}}catch{}\nsave.dirtyMoney=Math.max(0,Number(save.dirtyMoney)||0);if(!Array.isArray(save.bankHistory))save.bankHistory=[];if(save.mission==='moto-roubada')save.mission=null;
+try{save={...save,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}}catch{}
+save.dirtyMoney=Math.max(0,Number(save.dirtyMoney)||0);if(!Array.isArray(save.bankHistory))save.bankHistory=[];if(save.mission==='moto-roubada')save.mission=null;
 // Catálogo com um modelo 3D exclusivo por moto. Não reutilizar o mesmo GLB em motos diferentes.
 const vehicleCatalog=[
  {name:'Street 160',type:'moto',color:0xc92c32,max:115,price:0,style:'cg',asset:'red-commuter-motorcycle'},
@@ -1113,15 +1114,26 @@ function update(dt,now){
   speed=0;steer=0;updateVehicleUI();
  }else{
   if(save.gearMode==='AUTO'){if(gas&&speed*3.6>gearMax[gear]-5)gear=Math.min(6,gear+1);if(speed*3.6<gearMax[Math.max(gear-1,1)]-12&&gear>1)gear--;}
-  const gearLimit=gearMax[gear];const enginePower=(save.engine>=2?23:18)*(clutchHeld?.15:1);speed=THREE.MathUtils.clamp(speed+(gas&&save.fuel>0?enginePower+save.upgrade*3:0)-(brake?34:0)-(!gas?4:0),0,Math.min(bike.userData.max||48,gearLimit/3.6));if(gas&&speed>0&&save.fuel>0)save.fuel=Math.max(0,save.fuel-dt*.035);rpm=clutchHeld?4500:Math.min(9500,1100+speed*105/Math.max(1,gear)+(gas?900:0));if(keys['q']){shift(-1);keys['q']=false}updateVehicleUI();
-  steer=THREE.MathUtils.damp(steer,(left?1:0)-(right?1:0),5,dt);
+  const gearLimit=gearMax[gear];
+  const maxSpeed=Math.min(bike.userData.max||48,gearLimit/3.6);
+  // Speed is metres/second: integrate acceleration with dt so handling is frame-rate independent.
+  const enginePower=(save.engine>=2?6.8:5.2)+save.upgrade*.25;
+  const aerodynamicDrag=.0022*speed*speed;
+  const rollingDrag=gas&&save.fuel>0?.35:.85;
+  const brakeForce=brake?9.5:0;
+  const driveForce=gas&&save.fuel>0?enginePower*(clutchHeld?.15:1):0;
+  speed=THREE.MathUtils.clamp(speed+(driveForce-aerodynamicDrag-rollingDrag-brakeForce)*dt,0,maxSpeed);
+  if(gas&&speed>0&&save.fuel>0)save.fuel=Math.max(0,save.fuel-dt*.035);
+  rpm=clutchHeld?4500:Math.min(9500,1100+speed*170/Math.max(1,gear)+(gas?1800:0));
+  if(keys['q']){shift(-1);keys['q']=false}updateVehicleUI();
+  steer=THREE.MathUtils.damp(steer,(left?1:0)-(right?1:0),7,dt);
   const suspensionTarget=(brake?-.045:(gas?.025:0))+Math.sin(now/115)*.008;
   bike.position.y=THREE.MathUtils.damp(bike.position.y,suspensionTarget,brake?13:8,dt);
-  const rider=bike.userData.rider;if(rider){const lean=-steer*.32;rider.group.rotation.z=THREE.MathUtils.damp(rider.group.rotation.z,lean,.12,dt);rider.head.rotation.z=THREE.MathUtils.damp(rider.head.rotation.z,-lean*.25,.1,dt);for(const part of rider.limbs){if(part.shoulder){part.shoulder.rotation.x=-.08+Math.sin(now/260)*.018;part.shoulder.rotation.z=part.side*-.04-steer*.08;part.elbow.rotation.x=.05+Math.sin(now/300)*.02}else if(part.hip){part.hip.rotation.x=Math.sin(now/260)*.025;part.knee.rotation.x=Math.sin(now/260)*.035}}}
-  bike.rotation.y+=steer*dt*(.4+speed*.018);bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,-steer*.25,.1,dt);
+  const rider=bike.userData.rider;if(rider){const lean=-steer*Math.min(.42,speed*.012);rider.group.rotation.z=THREE.MathUtils.damp(rider.group.rotation.z,lean,8,dt);rider.head.rotation.z=THREE.MathUtils.damp(rider.head.rotation.z,-lean*.25,8,dt);for(const part of rider.limbs){if(part.shoulder){part.shoulder.rotation.x=-.08+Math.sin(now/260)*.018;part.shoulder.rotation.z=part.side*-.04-steer*.08;part.elbow.rotation.x=.05+Math.sin(now/300)*.02}else if(part.hip){part.hip.rotation.x=Math.sin(now/260)*.025;part.knee.rotation.x=Math.sin(now/260)*.035}}}
+  bike.rotation.y+=steer*dt*(.9/(1+speed*.045));bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,-steer*Math.min(.3,speed*.009),10,dt);
   const wheelieActive=(keys['x']||touch.wheelie)&&speed>4&&bike.userData.type!=='car';bike.rotation.x=THREE.MathUtils.damp(bike.rotation.x,wheelieActive?.24:0,5,dt);if(bike.userData.wheels)for(const wheel of bike.userData.wheels)wheel.rotation.x+=speed*dt/.43;bike.position.x-=Math.sin(bike.rotation.y)*speed*dt;bike.position.z-=Math.cos(bike.rotation.y)*speed*dt;
   bike.position.x=THREE.MathUtils.clamp(bike.position.x,-2450,2450);bike.position.z=THREE.MathUtils.clamp(bike.position.z,-2450,2450);
-  for(const c of buildingColliders){if(Math.abs(bike.position.x-c.x)<c.w/2+1.2&&Math.abs(bike.position.z-c.z)<c.d/2+1.5){bike.position.x-=Math.sin(bike.rotation.y)*speed*dt*1.8;bike.position.z-=Math.cos(bike.rotation.y)*speed*dt*1.8;speed*=.35;}}
+  for(const c of buildingColliders){if(Math.abs(bike.position.x-c.x)<c.w/2+1.2&&Math.abs(bike.position.z-c.z)<c.d/2+1.5){bike.position.x+=Math.sin(bike.rotation.y)*speed*dt*1.8;bike.position.z+=Math.cos(bike.rotation.y)*speed*dt*1.8;speed*=.35;}}
   for(const t of traffic){if(Math.abs(bike.position.x-t.obj.position.x)<(bike.userData.type==='car'?2.4:1.8)&&Math.abs(bike.position.z-t.obj.position.z)<2.8){speed*=.25;save.heat=Math.min(5,save.heat+1);say('Colisão! Você perdeu velocidade.');}}
  }
  if(missionTarget){missionTimer-=dt;missionTarget.marker.rotation.y+=dt;if((playerMode==='foot'?playerCharacter.position:bike.position).distanceTo(missionTarget)<9){scene.remove(missionTarget.marker);missionTarget=null;save.money+=180;save.rep+=1;save.jobs+=1;persist();say('ENTREGA CONCLUÍDA! +R$ 180');}else if(missionTimer<=0){scene.remove(missionTarget.marker);missionTarget=null;say('Entrega expirou. Tente outra missão.');}}
@@ -1168,5 +1180,8 @@ function update(dt,now){
  if(document.getElementById('miniMap')){environmentTick++;if(environmentTick%6===0)drawMiniMap();}
  if(ws&&ws.readyState===1&&now-lastNetSend>100){lastNetSend=now;ws.send(JSON.stringify({type:'move',x:focus.position.x,z:focus.position.z,rot:focus.rotation.y,mode:playerMode==='foot'?'foot':'bike'}));}
 }
-let prev=performance.now();let firstFrameReady=false;function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.04);prev=now;update(dt,now);renderer.render(scene,camera);if(!firstFrameReady){firstFrameReady=true;window.__mvrGameReady=true;\n // Inicialização direta: não exige passar pelo menu principal.\n if(!window.__mvrAutoLaunchStarted){window.__mvrAutoLaunchStarted=true;queueMicrotask(()=>window.__mvrStartGame?.());}\n}}requestAnimationFrame(loop);
+let prev=performance.now();let firstFrameReady=false;function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.04);prev=now;update(dt,now);renderer.render(scene,camera);if(!firstFrameReady){firstFrameReady=true;window.__mvrGameReady=true;
+ // Inicialização direta: não exige passar pelo menu principal.
+ if(!window.__mvrAutoLaunchStarted){window.__mvrAutoLaunchStarted=true;queueMicrotask(()=>window.__mvrStartGame?.());}
+}}requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});

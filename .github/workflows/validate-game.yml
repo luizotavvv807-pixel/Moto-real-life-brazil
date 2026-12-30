@@ -1,0 +1,25 @@
+name: Validate game
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Check JavaScript syntax
+        run: |
+          node --check client/game.js
+          node --check server/server.js
+          node --check scripts/vendor-three.js
+          node --check scripts/download-vehicle-models.js
+      - name: Check required HUD elements
+        run: |
+          node -e "const fs=require('fs');const h=fs.readFileSync('client/index.html','utf8');for(const id of ['wheelieBtn','weatherBtn','timeBtn','miniMap'])if(!h.includes('id=\"'+id+'\"'))throw Error('Missing HUD element: '+id);console.log('HUD elements OK')"

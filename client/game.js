@@ -211,6 +211,14 @@ function makePoliceCar(){
  return g;
 }
 const policeCar=makePoliceCar();policeCar.visible=save.policeEnabled;
+// Ponto visual de fiscalização na avenida central, fora da faixa de circulação.
+const blitzScene=new THREE.Group();scene.add(blitzScene);blitzScene.position.set(0,0,-90);
+const coneMat=mat(0xf07824),coneBand=mat(0xf3eee2);
+for(const x of [-5.4,-3.8,3.8,5.4]){
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(.42,1.05,7),coneMat);cone.position.set(x,.53,0);blitzScene.add(cone);
+ const band=new THREE.Mesh(new THREE.CylinderGeometry(.29,.34,.14,7),coneBand);band.position.set(x,.53,0);blitzScene.add(band);
+}
+const blitzLine=box(blitzScene,0,.025,5,8,.04,.22,lineMat);
 // Pedestres decorativos: poucos modelos low-poly, com ciclo de caminhada leve para Android.
 // CONTEÚDO 3D ADICIONAL: posto, oficina, comércio, mobiliário urbano e interior explorável.
 function makePump(x,z){const g=new THREE.Group();scene.add(g);box(g,0,.85,0,.72,1.7,.58,mat(0xe6e9ec));box(g,0,1.42,.31,.48,.34,.035,mat(0x142b3a));box(g,0,.25,0,.9,.18,.72,mat(0x303943));const hose=new THREE.CatmullRomCurve3([new THREE.Vector3(.32,1.2,.05),new THREE.Vector3(.62,1.0,.12),new THREE.Vector3(.56,.45,.2),new THREE.Vector3(.38,.36,.2)]);g.add(new THREE.Mesh(new THREE.TubeGeometry(hose,10,.035,6,false),dark));g.position.set(x,0,z);return g}
@@ -517,7 +525,7 @@ document.getElementById('transmissionBtn').onclick=()=>{save.gearMode=save.gearM
 function setPoliceEnabled(enabled){
  save.policeEnabled=!!enabled;
  policeCar.visible=save.policeEnabled;
- if(!save.policeEnabled){checkpointActive=false;policeChasing=false;policeCar.position.copy(policeCar.userData.basePosition);document.getElementById('checkpointBtn').textContent='BLITZ';}
+ if(!save.policeEnabled){checkpointActive=false;policeChasing=false;policeCar.position.copy(policeCar.userData.basePosition);blitzScene.visible=false;document.getElementById('checkpointBtn').textContent='BLITZ';}else{blitzScene.visible=true;}
  const b=document.getElementById('policeToggle');if(b)b.textContent=save.policeEnabled?'ATIVADO':'DESATIVADO';
  persist();say(save.policeEnabled?'Viaturas, blitz e perseguições ativadas.':'Sistema policial desativado.');
 }
@@ -669,7 +677,7 @@ if(initialVehicle){
 if(Number.isInteger(save.worldTime))worldTimeMode=THREE.MathUtils.clamp(save.worldTime,0,2);
 if(save.weather==='rain'){weatherMode='rain';rainPoints.visible=true;document.getElementById('weatherBtn').textContent='CHUVA ON';}
 document.getElementById('timeBtn').textContent=['DIA','PÔR DO SOL','NOITE'][worldTimeMode];
-applyRiderStyle();{const skins=[0xb98261,0x8e5b3f,0xdeb18a,0x70452f],hairColors=[0x211b18,0x49301f,0x171717,0x765338];playerCharacter.userData.skin.color.setHex(skins[(save.skin||0)%4]);playerCharacter.userData.hair.color.setHex(hairColors[(save.hair||0)%4]);}document.getElementById('transmissionBtn').textContent=save.gearMode;document.getElementById('hud').classList.toggle('compact',!!save.compactHud);if(typeof policeCar!=='undefined'){policeCar.visible=save.policeEnabled!==false;const pt=document.getElementById('policeToggle');if(pt)pt.textContent=save.policeEnabled===false?'DESATIVADO':'ATIVADO';}document.getElementById('editHud').textContent=save.compactHud?'HUD NORMAL':'EDITAR HUD';updateVehicleUI();updateModeUI();if(save.vehicle&&save.vehicle!=='Street 160'&&owned.has(save.vehicle))swapVehicle(save.vehicle);
+applyRiderStyle();{const skins=[0xb98261,0x8e5b3f,0xdeb18a,0x70452f],hairColors=[0x211b18,0x49301f,0x171717,0x765338];playerCharacter.userData.skin.color.setHex(skins[(save.skin||0)%4]);playerCharacter.userData.hair.color.setHex(hairColors[(save.hair||0)%4]);}document.getElementById('transmissionBtn').textContent=save.gearMode;document.getElementById('hud').classList.toggle('compact',!!save.compactHud);if(typeof policeCar!=='undefined'){policeCar.visible=save.policeEnabled!==false;blitzScene.visible=save.policeEnabled!==false;const pt=document.getElementById('policeToggle');if(pt)pt.textContent=save.policeEnabled===false?'DESATIVADO':'ATIVADO';}document.getElementById('editHud').textContent=save.compactHud?'HUD NORMAL':'EDITAR HUD';updateVehicleUI();updateModeUI();if(save.vehicle&&save.vehicle!=='Street 160'&&owned.has(save.vehicle))swapVehicle(save.vehicle);
 let autosaveElapsed=0,gpsTick=0;
 function updateGpsDisplay(){
  const el=document.getElementById('gpsNav');if(!el)return;

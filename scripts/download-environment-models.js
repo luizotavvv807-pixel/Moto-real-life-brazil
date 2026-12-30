@@ -5,7 +5,11 @@ const path=require('path');
 const ASSETS=[
  {name:'realistic-city-building',url:'https://mint.gg/free-3d-models/download/realistic-city-building.glb',max:5_000_000},
  {name:'realistic-house',url:'https://mint.gg/free-3d-models/download/realistic-house.glb',max:5_000_000},
- {name:'red-brick-house',url:'https://mint.gg/free-3d-models/download/red-brick-house.glb',max:5_000_000}
+ {name:'red-brick-house',url:'https://mint.gg/free-3d-models/download/red-brick-house.glb',max:5_000_000},
+ {name:'realistic-green-tree',url:'https://mint.gg/free-3d-models/download/realistic-green-tree.glb',max:5_000_000},
+ {name:'coconut-palm-tree',url:'https://mint.gg/free-3d-models/download/coconut-palm-tree.glb',max:5_000_000},
+ {name:'realistic-human',url:'https://mint.gg/free-3d-models/download/realistic-human.glb',max:5_000_000},
+ {name:'double-arm-street-lamp',url:'https://mint.gg/free-3d-models/download/double-arm-street-lamp.glb',max:5_000_000}
 ];
 async function main(){
  const dir=path.join(__dirname,'../client/models');

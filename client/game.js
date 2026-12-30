@@ -492,7 +492,7 @@ function persist(){
  save.owned=[...owned];save.properties=[...propertyOwned];
  if(bike?.position)save.position={x:bike.position.x,z:bike.position.z,rotation:bike.rotation.y};
  save.worldTime=worldTimeMode;save.weather=weatherMode;
- save.version=3;
+ save.version=3;save.updatedAt=Date.now();
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(err){console.warn('Não foi possível salvar o progresso local:',err);}
  refreshCareer();
  if(typeof queueCloudSave==='function')queueCloudSave();

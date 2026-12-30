@@ -81,7 +81,7 @@ Limitações que continuam: os modelos são low-poly feitos por geometria proced
 As motocicletas agora recebem um conjunto de malhas 3D adicionais geradas em Three.js: quadro tubular, bloco do motor, tampa lateral, escape com curva, ponteira, bengalas, braço oscilante, discos e cubos de freio, banco, rabeta, farol, piscas, guidão e retrovisores. As peças são geometria 3D real criada no cliente (não imagens planas nem arquivos GLB externos). O conjunto usa poucos polígonos e materiais compartilhados para manter o desempenho em celulares modestos. A aparência ainda é low-poly/procedural; não equivale a uma moto escaneada ou a um modelo CAD de fabricante.
 
 ## Expansão de conteúdo 3D (29/12/2026)
-- Catálogo ampliado para 56 motocicletas e 5 carros, com modelos montados por geometria Three.js e estilos street, sport, trail, scooter e commuter.
+- Catálogo corrigido para 18 motocicletas e 5 carros. Cada moto usa um arquivo GLB diferente; o catálogo remove entradas sem modelo exclusivo e não reaproveita o mesmo arquivo 3D em duas motos.
 - Cenário recebeu posto com bombas, oficina com pneus e portão, mercado com fachada envidraçada, abrigos de ônibus, bancos, lixeiras, placas e mobiliário de praça.
 - Casa Inicial ganhou um interior explorável com sala, cozinha, quarto, sofá, mesa, televisão, bancada e iluminação. A pé, aproxime-se da porta lateral da casa e pressione F para entrar; pressione F novamente para sair.
 - Som de motor sintetizado por Web Audio, ativado após iniciar a partida, com variação conforme aceleração e velocidade.
@@ -117,3 +117,14 @@ Os elementos desta expansão são construídos proceduralmente com geometria low
 O workflow `.github/workflows/validate-game.yml` executa `npm ci`, verifica a sintaxe dos módulos JavaScript e confere a presença dos novos elementos do HUD em cada push e pull request.
 
 **Limites que permanecem:** esta atualização não transforma o protótipo em um GTA completo. O mapa é expandido por terreno e estradas perimetrais, mas não tem densidade urbana uniforme em toda a área. O sistema de grau é uma inclinação visual básica, não uma simulação física avançada. Chuva e ciclo de horário são efeitos visuais; não há aquaplanagem, poças dinâmicas ou iluminação global noturna. O minimapa mostra vias e posição do jogador, sem navegação por rotas detalhadas. Multiplayer, persistência de conta/progresso e hospedagem pública continuam exigindo infraestrutura e testes próprios. A verificação automatizada de sintaxe não substitui teste de gameplay em navegador e Android.
+
+
+## Catálogo de motocicletas sem modelos repetidos (29/12/2026)
+- O catálogo foi reduzido de entradas que compartilhavam modelos para 18 motos com 18 arquivos GLB exclusivos.
+- Cada motocicleta possui seu próprio arquivo 3D; modelos iguais não aparecem com nomes diferentes.
+- As cinco entradas de carros também apontam para cinco arquivos GLB próprios.
+- A moto inicial carrega o arquivo 3D correspondente ao veículo selecionado/salvo.
+- O código remove automaticamente entradas de motos que não tenham asset ou que tentem reutilizar um arquivo já atribuído.
+- O workflow de CI verifica nomes, arquivos existentes e unicidade dos modelos das motocicletas.
+
+A quantidade do catálogo acompanha os modelos distintos realmente presentes em `client/models`; para ampliar sem repetições, é necessário adicionar novos arquivos GLB diferentes.

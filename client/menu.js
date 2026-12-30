@@ -87,8 +87,8 @@
       event.preventDefault(); event.stopImmediatePropagation();
       window.dispatchEvent(new Event("mvr-offline-mode"));
       const welcome = document.getElementById("signedInAs");
-      if (welcome) welcome.textContent = "MODO OFFLINE • CONTA PRESERVADA • PROGRESSO NESTE CELULAR";
-      show("mainMenu");
+      if (welcome) welcome.textContent = "MODO OFFLINE • PROGRESSO SALVO NESTE CELULAR";
+      (async()=>{const deadline=Date.now()+12000;while(typeof window.__mvrStartGame!=="function"&&Date.now()<deadline)await new Promise(r=>setTimeout(r,100));if(typeof window.__mvrStartGame==="function")await window.__mvrStartGame();else{const out=document.getElementById("authStatus");if(out)out.textContent="O motor 3D ainda está carregando. Tente novamente.";}})();
     } else if (button.hasAttribute("data-back")) {
       event.preventDefault(); event.stopImmediatePropagation(); show("mainMenu");
     }

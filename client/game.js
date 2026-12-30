@@ -39,6 +39,56 @@ for(const z of [-270,-90,90,270])for(const side of [-1,1]){
  const cx=side*15;box(scene,cx,.22,z,3.4,.42,2.1,mat(0x777d70));
  for(const offset of [-.9,0,.9]){const shrub=new THREE.Mesh(new THREE.SphereGeometry(.48,7,6),mat(0x397248));shrub.position.set(cx+offset,.72,z);scene.add(shrub);}
 }
+// Urban detail pass: traffic signals, bus shelters, benches, bins and storefronts.
+function trafficSignal(x,z,rot=0){
+ const g=new THREE.Group();scene.add(g);cylinder(g,0,2.1,0,.09,.09,4.2,dark);
+ box(g,0,3.55,0,.48,1.18,.34,mat(0x252a2d));
+ for(let i=0;i<3;i++){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.135,8,6),new THREE.MeshStandardMaterial({color:[0xe53b35,0xd8ad32,0x36a45d][i],emissive:[0x50100d,0x49330a,0x0c401b][i]}));lamp.position.set(0,3.9-i*.35,.19);g.add(lamp);}
+ g.position.set(x,0,z);g.rotation.y=rot;
+}
+for(const z of [-210,-120,0,120,240])for(const side of [-1,1])trafficSignal(side*7.3,z-7,side<0?Math.PI:0);
+function busShelter(x,z,rot=0){
+ const g=new THREE.Group();scene.add(g);
+ for(const sx of [-2.4,2.4])cylinder(g,sx,1.45,0,.07,.07,2.9,dark);
+ box(g,0,2.95,0,5.2,.14,1.8,mat(0x315d83));
+ box(g,0,1.45,-.82,4.8,2.55,.08,glass);
+ box(g,0,.72,.05,3.8,.18,.65,mat(0x555b60));
+ box(g,0,2.25,.96,2.7,.62,.1,mat(0x236b91));
+ g.position.set(x,0,z);g.rotation.y=rot;
+}
+busShelter(13.2,-165);busShelter(-13.2,195,Math.PI);
+function streetBench(x,z,rot=0){
+ const g=new THREE.Group();scene.add(g);box(g,0,.62,0,2.1,.16,.55,mat(0x765235));
+ for(const sx of [-.8,.8]){box(g,sx,.34,0,.12,.58,.12,dark);box(g,sx,1.05,-.2,.12,.75,.12,dark);}
+ g.position.set(x,0,z);g.rotation.y=rot;
+}
+function streetBin(x,z){const g=new THREE.Group();scene.add(g);box(g,0,.55,0,.65,1.1,.65,mat(0x3e6b58));box(g,0,1.13,0,.72,.12,.72,dark);g.position.set(x,0,z);}
+for(const z of [-250,-180,-60,60,180,300])for(const side of [-1,1]){
+ streetBench(side*11.2,z,side<0?Math.PI/2:-Math.PI/2);
+ streetBin(side*10.1,z+8);
+}
+// Shopfronts with glass doors, colored fascia and illuminated-looking signs.
+for(let z=-170;z<=270;z+=55)for(const side of [-1,1]){
+ const x=side*(24+((Math.abs(z/55)%2)*7));
+ const facade=new THREE.Group();scene.add(facade);
+ box(facade,0,2.15,0,7.8,3.7,.22,mat(0x26343d));
+ box(facade,0,2.1,.14,5.6,2.55,.12,glass);
+ box(facade,-2.75,1.2,.25,.1,2.2,.08,chrome);
+ box(facade,0,4.05,.2,8.2,.58,.32,mat([0x236b91,0x9a493b,0x47734e,0x80653b][Math.abs(z/55)%4]));
+ box(facade,0,.35,.25,8.3,.35,1.1,mat(0x777b7e));
+ facade.position.set(x,0,z);facade.rotation.y=side<0?Math.PI:0;
+}
+// Electrical poles and overhead cables along selected residential streets.
+for(const z of [-340,-220,-100,20,140,260,380]){
+ for(const side of [-1,1]){
+  const x=side*32;cylinder(scene,x,4.2,z,.12,.12,8.4,mat(0x765235));
+  box(scene,x,7.9,z,2.4,.12,.12,dark);
+ }
+}
+for(const z of [-340,-220,-100,20,140,260,380])for(let side of [-1,1]){
+ const wire= new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,64,5),mat(0x292d30));
+ wire.position.set(side*32,7.75,z+60);wire.rotation.x=Math.PI/2;scene.add(wire);
+}
 // Curbs, road lamps and trees
 for(let z=-2280;z<2300;z+=64){
  for(let s of [-1,1]){

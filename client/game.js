@@ -1001,52 +1001,78 @@ function updateModeUI(){const foot=playerMode==='foot';const b=document.getEleme
 
 // Account session: the server authenticates users; the browser never decides admin privileges.
 let authToken=localStorage.getItem('mrlAuthToken')||'';let authUser=null;
-let cloudSaveReady=false,cloudSaveTimer=null,cloudSaveBusy=false;
+let cloudSaveTimer=null,cloudSaveBusy=false;
+function apiBase(){
+ if(typeof window.mvrApiBase==='function')return window.mvrApiBase();
+ return location.protocol==='https:'||location.protocol==='http:'?location.origin:'https://moto-real-life-brazil-server-rhjn.onrender.com';
+}
 async function cloudRequest(method,body){
+ const base=apiBase();if(!base)throw new Error('Endereço do servidor não configurado.');
  const headers={'Content-Type':'application/json'};if(authToken)headers.Authorization='Bearer '+authToken;
- const response=await fetch(apiBase()+'/api/save',{method,headers,...(body?{body:JSON.stringify(body)}:{})});
+ const response=await fetch(base+'/api/save',{method,headers,...(body?{body:JSON.stringify(body)}:{})});
  const data=await response.json().catch(()=>({error:'Resposta inválida do servidor.'}));
- if(!response.ok)throw new Error(data.error||'Falha ao sincronizar progresso.');
+ if(!response.ok){const error=new Error(data.error||'Falha ao sincronizar progresso.');error.status=response.status;throw error;}
  return data;
 }
+async function loadCloudSave(){
+ const base=apiBase();if(!base||!authToken)return false;
+ const response=await fetch(base+'/api/save',{headers:{Authorization:'Bearer '+authToken},cache:'no-store'});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||'Não foi possível carregar o progresso da conta.');
+ if(data.save&&typeof data.save==='object'){
+  Object.assign(save,data.save);
+  if(Array.isArray(save.owned)){owned.clear();save.owned.forEach(v=>owned.add(v));}
+  if(Array.isArray(save.properties)){propertyOwned.clear();save.properties.forEach(v=>propertyOwned.add(v));propertyOwned.add('starter');}
+  if(save.position&&Number.isFinite(save.position.x)&&Number.isFinite(save.position.z))bike.position.set(THREE.MathUtils.clamp(save.position.x,-2450,2450),0,THREE.MathUtils.clamp(save.position.z,-2450,2450));
+  if(save.vehicle&&vehicleCatalog.some(v=>v.name===save.vehicle))swapVehicle(save.vehicle);
+  applyRiderStyle();refreshCareer();renderVehicleList();renderProperties();updateVehicleUI();
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch{}
+ }
+ return !!data.save;
+}
 function queueCloudSave(){
- if(!authToken||!cloudSaveReady)return;
+ if(!authToken)return;
  clearTimeout(cloudSaveTimer);
  cloudSaveTimer=setTimeout(async()=>{
- showScreen('authScreen');
+  if(!authToken||cloudSaveBusy)return;
+  cloudSaveBusy=true;
+  try{await cloudRequest('POST',{save});}
+  catch(error){
+   if(error.status===401||error.status===403){authToken='';authUser=null;localStorage.removeItem('mrlAuthToken');}
+   console.warn('Falha ao sincronizar progresso; a cópia local foi preservada:',error);
+  }finally{cloudSaveBusy=false;}
+ },800);
+}
+async function launchAfterAccount(){
+ const deadline=Date.now()+15000;
+ while((typeof window.__mvrStartGame!=='function'||!window.__mvrGameReady)&&Date.now()<deadline)await new Promise(r=>setTimeout(r,100));
+ if(typeof window.__mvrStartGame==='function')await window.__mvrStartGame();
+ else {const el=document.getElementById('authStatus');if(el)el.textContent='O jogo demorou para carregar. Feche e abra novamente.';}
+}
+window.addEventListener('mvr-authenticated',async event=>{
+ authToken=event.detail?.token||localStorage.getItem('mrlAuthToken')||'';
+ authUser=event.detail?.user||null;
+ const el=document.getElementById('authStatus');if(el)el.textContent='Conta confirmada. Buscando progresso salvo...';
+ try{await loadCloudSave();}catch(error){console.warn('Não foi possível carregar a cópia na nuvem:',error);if(el)el.textContent='Conta conectada; não foi possível baixar o progresso agora. A cópia local foi mantida.';}
+ await launchAfterAccount();
+});
+window.addEventListener('mvr-offline-mode',()=>{authToken='';authUser=null;localStorage.removeItem('mrlAuthToken');});
+(async()=>{
  if(!authToken)return;
  try{
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),10000);
-  let response;
-  try{response=await fetch(apiBase()+'/api/me',{headers:{Authorization:'Bearer '+authToken},cache:'no-store',signal:controller.signal});}
-  finally{clearTimeout(timeout);}
+  const response=await fetch(apiBase()+'/api/me',{headers:{Authorization:'Bearer '+authToken},cache:'no-store'});
   const data=await response.json().catch(()=>({}));
-  if(response.status===401||response.status===403){
-   authToken='';authUser=null;localStorage.removeItem('mrlAuthToken');
-   showScreen('authScreen');setAuthMessage('Sua sessão expirou. Entre novamente.');
-   return;
-  }
-  if(!response.ok)throw new Error(data.error||'Não foi possível validar a sessão.');
-  if(!data.user)throw new Error('Resposta inválida ao validar a sessão.');
+  if(!response.ok||!data.user)throw new Error(data.error||'Sessão inválida.');
   authUser=data.user;
   await loadCloudSave();
-  applySignedIn(authUser);
+  await launchAfterAccount();
  }catch(error){
-  // Falha de rede não significa sessão inválida: mantenha o token para a próxima abertura.
-  if(error.name==='AbortError'||error instanceof TypeError||!navigator.onLine){
-   const label=document.getElementById('signedInAs');
-   if(label)label.textContent='CONTA SALVA • SEM CONEXÃO • VALIDAÇÃO PENDENTE';
-   showScreen('mainMenu');
-   setAuthMessage('Sem internet. Você pode jogar offline; sua conta será validada quando a conexão voltar.');
-   return;
-  }
-  const label=document.getElementById('signedInAs');
-  if(label)label.textContent='CONTA SALVA • VALIDAÇÃO PENDENTE';
-  showScreen('mainMenu');
-  setAuthMessage('Não foi possível validar agora. Sua sessão foi preservada.');
+  if(error.status===401||error.status===403){authToken='';localStorage.removeItem('mrlAuthToken');}
+  const el=document.getElementById('authStatus');if(el)el.textContent='Entre na conta para carregar seu progresso. '+(error.message||'');
+  showScreen('authScreen');
  }
 })();
+;
 refreshCareer();renderVehicleList();renderProperties();
 const initialVehicle=vehicleCatalog.find(v=>v.name===(save.vehicle||'Street 160'))||vehicleCatalog.find(v=>v.name==='Street 160');
 if(initialVehicle){
@@ -1181,7 +1207,6 @@ function update(dt,now){
  if(ws&&ws.readyState===1&&now-lastNetSend>100){lastNetSend=now;ws.send(JSON.stringify({type:'move',x:focus.position.x,z:focus.position.z,rot:focus.rotation.y,mode:playerMode==='foot'?'foot':'bike'}));}
 }
 let prev=performance.now();let firstFrameReady=false;function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.04);prev=now;update(dt,now);renderer.render(scene,camera);if(!firstFrameReady){firstFrameReady=true;window.__mvrGameReady=true;
- // Inicialização direta: não exige passar pelo menu principal.
- if(!window.__mvrAutoLaunchStarted){window.__mvrAutoLaunchStarted=true;queueMicrotask(()=>window.__mvrStartGame?.());}
+ // O jogo só inicia após autenticação ou escolha explícita de modo offline.
 }}requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});

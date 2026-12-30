@@ -67,14 +67,14 @@ async function serveModel(req,res,url){
  const slug=match[1],file=path.join(modelCacheDir,slug+'.glb');
  try{
   let data;
-  try{data=fs.readFileSync(file)}catch{
-   const upstream=await fetch('https://mint.gg/free-3d-models/download/'+slug+'.glb',{redirect:'follow',headers:{'User-Agent':'MotoVidaRealBrasil/1.0'}});
-   if(!upstream.ok)throw new Error('Origem respondeu '+upstream.status);
-   const type=upstream.headers.get('content-type')||'';
-   if(!type.includes('model/gltf-binary')&&!type.includes('application/octet-stream'))throw new Error('Origem não retornou GLB ('+type+').');
-   const buffer=Buffer.from(await upstream.arrayBuffer());
-   if(buffer.length<20||buffer.length>15000000||buffer.toString('ascii',0,4)!=='glTF')throw new Error('Arquivo GLB inválido ou fora do limite.');
-   fs.writeFileSync(file,buffer);data=buffer;
+  try{data=fs.readFileSync(path.join(localModelDir,slug+'.glb'))}catch{
+   try{data=fs.readFileSync(file)}catch{
+    const upstream=await fetch('https://mint.gg/free-3d-models/download/'+slug+'.glb',{redirect:'follow',headers:{'User-Agent':'MotoVidaRealBrasil/1.0'}});
+    if(!upstream.ok)throw new Error('Origem respondeu '+upstream.status);
+    const buffer=Buffer.from(await upstream.arrayBuffer());
+    if(buffer.length<20||buffer.length>15000000||buffer.toString('ascii',0,4)!=='glTF')throw new Error('Arquivo GLB inválido ou fora do limite.');
+    fs.writeFileSync(file,buffer);data=buffer;
+   }
   }
   res.writeHead(200,{'Content-Type':'model/gltf-binary','Content-Length':data.length,'X-Content-Type-Options':'nosniff','Cache-Control':'public, max-age=31536000'});
   if(req.method==='HEAD')return res.end();res.end(data);

@@ -59,14 +59,14 @@ const MIME = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset
 const MODEL_ASSETS = new Set([
  'blue-sport-bike-motorcycle','naked-street-motorcycle','adventure-touring-motorcycle',
  'cafe-racer-motorcycle','modern-commuter-scooter','orange-dirt-bike',
- 'red-commuter-motorcycle','sport-motorcycle','touring-motorcycle',
+ 'red-commuter-motorcycle','red-sport-bike-motorcycle','touring-motorcycle',
  'blue-hatchback-car','silver-sedan-car','red-sports-car','supercar','blue-pickup-truck'
 ]);
 const modelCacheDir = path.join(DATA_DIR, 'models');
 fs.mkdirSync(modelCacheDir, { recursive: true });
 async function serveModel(req,res,url){
  if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,{'Allow':'GET, HEAD'});return res.end();}
- const match=url.pathname.match(/^\\/models\\/([a-z0-9-]+)\\.glb$/);
+ const match=url.pathname.match(/^\/models\/([a-z0-9-]+)\.glb$/);
  if(!match||!MODEL_ASSETS.has(match[1])){res.writeHead(404);return res.end('Modelo não encontrado.');}
  const slug=match[1],file=path.join(modelCacheDir,slug+'.glb');
  try{

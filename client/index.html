@@ -10,6 +10,57 @@
 .authNote{font-size:11px;color:#a9bfd1;line-height:1.45;margin-top:10px}.authStatus{font-size:12px;min-height:18px;color:#ffd36b;margin-top:8px}
 @media(orientation:portrait){#rotate{display:flex}}#rotate{display:none;position:absolute;inset:0;background:#06101b;color:white;z-index:30;align-items:center;justify-content:center;text-align:center;padding:30px;font-weight:800;font-size:19px}#rotate span{display:block;font-size:42px;margin-bottom:14px}
 @media(min-width:800px){.ctrl{width:72px;height:72px}#controls{padding:0 28px 22px}}
+
+/* HUD estilo Projeto Grau 2: controles circulares translúcidos e tela limpa */
+#hud{isolation:isolate}
+#brand,#status,#hint{display:none}
+#pause{left:14px;right:auto;top:13px;width:43px;height:43px;border-radius:50%;background:#101820a8;border:2px solid #d5ad55;color:#fff;font-size:19px;box-shadow:0 3px 12px #0008;backdrop-filter:blur(5px)}
+#speed{top:12px;right:15px;min-width:88px;padding:7px 11px;border-radius:13px;background:#111923b8;border:1px solid #ffffff55;text-align:center;font-size:31px;line-height:1.05;box-shadow:0 3px 12px #0007}
+#speed small{display:block;margin-top:3px;font-size:9px;letter-spacing:1.5px;color:#b8d9e8}
+#wallet{top:67px;right:15px;background:#111923c9;border:1px solid #d5ad5577;border-radius:10px;padding:6px 10px;color:#f5d37a;box-shadow:0 3px 10px #0006}
+#gpsNav{top:13px;left:50%;max-width:42vw;background:#111923c9;border:1px solid #ffffff42;border-radius:18px;padding:8px 13px;color:#e5edf4}
+#missionToast{top:57px;left:50%;max-width:48vw;background:#111923c9;border:1px solid #ffffff35;border-radius:10px;padding:7px 11px;font-size:11px}
+#gearBox{top:auto;left:auto;right:15px;bottom:112px;background:#111923c9;border:1px solid #ffffff45;border-radius:11px;padding:7px 10px;font-size:10px;box-shadow:0 3px 10px #0006}
+#miniMap{top:67px;left:14px;right:auto;width:116px;height:116px;border-radius:50%;border:2px solid #d5ad55;background:#111923d9;box-shadow:0 3px 12px #0008}
+#controls{bottom:12px;padding:0 15px;align-items:end}
+.pad{gap:8px}
+.ctrl{width:58px;height:58px;border-radius:50%;border:1.5px solid #ffffff85;background:#1018209c;color:#fff;font-size:17px;font-weight:900;box-shadow:0 3px 12px #0007;backdrop-filter:blur(5px)}
+.ctrl:active,#gameActions button:active{background:#168fe5}
+#gas{height:76px;width:76px;border:2px solid #65d59b;background:#123e32b8;font-size:12px}
+#brake{height:64px;width:64px;border:2px solid #e27b7b;background:#512323b8;font-size:11px}
+#gameActions{left:50%;bottom:86px;max-width:58vw;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:5px 7px;border:1px solid #ffffff30;border-radius:16px;background:#07111bb8;backdrop-filter:blur(7px);transform:translateX(-50%);white-space:nowrap}
+#gameActions::-webkit-scrollbar{display:none}
+#gameActions button{flex:0 0 auto;min-width:47px;min-height:34px;padding:7px 9px;border-radius:18px;border:1px solid #ffffff55;background:#1b2936e8;font-size:9px;letter-spacing:.2px}
+#gameActions button[data-extra]{background:#33475ae8}
+#modeBtn{background:#176da5!important}
+#interactBtn{background:#4b3b72!important}
+#shiftControls{left:50%;bottom:12px;gap:5px;transform:translateX(-50%);z-index:2}
+#shiftControls button{min-width:43px;padding:8px 9px;border-radius:18px;background:#111923c9;border:1px solid #ffffff65;font-size:9px}
+#hudEdit{right:14px;bottom:180px}
+#hudEdit button{border-radius:16px;background:#111923d9;border:1px solid #d5ad5577}
+#extras{right:14px;bottom:126px}
+#extras .small{width:43px;height:38px;border-radius:16px;font-size:9px}
+@media(max-height:430px){
+ #gpsNav{top:10px;font-size:9px;padding:6px 9px}
+ #missionToast{top:46px;font-size:9px;padding:5px 8px}
+ #miniMap{width:88px;height:88px;top:58px}
+ #gearBox{bottom:94px;font-size:9px}
+ #gameActions{bottom:76px;max-width:56vw}
+ #controls{bottom:8px;padding:0 10px}
+ .ctrl{width:49px;height:49px}
+ #gas{width:65px;height:65px}
+ #brake{width:56px;height:56px}
+ #shiftControls{bottom:8px}
+ #shiftControls button{padding:6px 7px}
+ #hudEdit{bottom:150px}
+ #extras{bottom:105px}
+}
+@media(min-width:800px){
+ #miniMap{width:138px;height:138px}
+ #ctrl{width:72px;height:72px}
+ #gameActions{max-width:52vw}
+}
+
 </style><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head><body>
 <canvas id="game"></canvas><div id="rotate"><div><span>↻</span>GIRE O CELULAR PARA JOGAR<br><small style="font-size:12px;color:#9db2c5">Este jogo foi feito para a tela deitada.</small></div></div>
 <div id="hud"><div id="brand">MOTO REAL LIFE <span style="color:#55c6ff">BRAZIL</span></div><div id="status">Mundo carregado • Offline</div><div id="hint">WASD / SETAS • PILOTE LIVREMENTE</div><div id="gpsNav">GPS • Sem destino ativo</div><div id="speed">0 <small>KM/H</small></div><div id="wallet">R$ <span id="money">500</span></div><canvas id="miniMap" width="300" height="300" aria-label="Minimapa"></canvas><div id="gearBox">MARCHA <span id="gear">1</span> · <span id="rpm">1.200</span> RPM · <span id="fuel">100</span>%</div><div id="missionToast">Explore o mapa e escolha uma atividade.</div><button id="pause">Ⅱ</button><div id="extras"><button class="ctrl small" id="camera">CÂMERA</button><button class="ctrl small" id="quality">QUALIDADE</button></div><div id="hudEdit"><button id="editHud">EDITAR HUD</button></div><div id="shiftControls"><button id="gearDown">− M</button><button id="clutch">EMBREAGEM</button><button id="gearUp">M +</button></div><div id="controls"><div class="pad"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div><div class="pad" id="rightpad"><button class="ctrl" data-key="brake" id="brake">FREIO</button><button class="ctrl" data-key="gas" id="gas">ACELERAR</button></div></div><div id="gameActions"><button id="jobBtn">TRABALHO</button><button id="raceBtn">CORRIDA</button><button id="fuelBtn">POSTO</button><button id="stealBtn">PEGAR MOTO</button><button id="chopBtn">DESMANCHE</button><button id="checkpointBtn">BLITZ</button><button id="mapBtn">MAPA</button><button id="wheelieBtn" data-extra>GRAU</button><button id="weatherBtn" data-extra>CLIMA</button><button id="timeBtn" data-extra>DIA</button><button id="modeBtn">DESCER</button><button id="interactBtn">INTERAGIR</button><button id="jumpBtn">PULAR</button><button id="sprintBtn">CORRER</button><button id="crouchBtn">AGACHAR</button></div></div>

@@ -730,7 +730,7 @@ document.querySelector('#quality').onclick=setQuality;document.querySelector('#m
 function setCamera(){camMode=(camMode+1)%3;document.querySelector('#menuCamera').textContent=['LONGE','PERTO','CINEMÁTICA'][camMode];try{localStorage.setItem('mrlCamera',String(camMode))}catch{}}
 try{quality=THREE.MathUtils.clamp(Number(localStorage.getItem('mrlQuality')||1),0,2);camMode=THREE.MathUtils.clamp(Number(localStorage.getItem('mrlCamera')||0),0,2);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?[.65,.8,1][quality]:[.8,1,1.25][quality]));}catch{}
 document.querySelector('#camera').onclick=setCamera;document.querySelector('#menuCamera').onclick=setCamera;
-const screens=['authScreen','loadingScreen','mainMenu','garage','settings','pauseMenu','onlineMenu','career','properties'];function showScreen(id){screens.forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));}
+const screens=['authScreen','loadingScreen','mainMenu','garage','settings','pauseMenu','onlineMenu','career','properties'];function showScreen(id){document.querySelectorAll('.screen').forEach(el=>{const visible=el.id===id;el.classList.toggle('hidden',!visible);el.style.display=visible?'flex':'none';el.style.pointerEvents=visible?'auto':'none';});}
 let audioCtx=null,engineOsc=null,engineGain=null,engineFilter=null;
 
 // Dynamic world clock and weather. Visual effects are intentionally lightweight for mobile.
@@ -759,7 +759,7 @@ function updateEnvironment(dt){
 
 function startEngineAudio(){try{if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=380;engineGain=audioCtx.createGain();engineGain.gain.value=0;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start()}if(audioCtx.state==='suspended')audioCtx.resume()}catch{}}
 function updateEngineAudio(){if(!audioCtx||!engineOsc)return;const active=playing&&playerMode==='bike';const throttle=keys['w']||keys['arrowup']||touch.gas;const freq=active?48+speed*7.2+(throttle?28:0):38;engineOsc.frequency.setTargetAtTime(freq,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(active?Math.min(.045,.012+speed*.00055+(throttle?.012:0)):0,audioCtx.currentTime,.12)}
-function enterGame(){playing=true;startEngineAudio();showScreen('mainMenu');document.getElementById('mainMenu').classList.add('hidden');document.getElementById('pauseMenu').classList.add('hidden');}
+function enterGame(){playing=true;startEngineAudio();showScreen(null);document.querySelectorAll('.screen').forEach(el=>{el.classList.add('hidden');el.style.setProperty('display','none','important');el.style.pointerEvents='none';});document.getElementById('mainMenu')?.setAttribute('aria-hidden','true');document.getElementById('pauseMenu')?.setAttribute('aria-hidden','true');document.getElementById('rotate')?.style.setProperty('display','none','important');document.body.classList.add('gameplay-active');}
 document.getElementById('start').onclick=async()=>{
  const url=document.getElementById('serverUrl').value.trim();
  showScreen('loadingScreen');

@@ -130,25 +130,36 @@ function landmark(x,z,color){const g=new THREE.Group();scene.add(g);box(g,0,1.4,
 landmark(-75,165,0x68777b);landmark(85,175,0xc6a54b);landmark(235,-180,0x8d9c84);landmark(-250,300,0x77916d);
 // Imóveis compráveis: arquitetura low-poly, poucos materiais e colisão simples.
 function propertyBuilding(x,z,kind){
- const g=new THREE.Group();scene.add(g);
- const huge=kind==='mega',scale=huge?1.85:1;
- const w=(huge?34:kind==='premium'?23:17),d=(huge?27:kind==='premium'?19:14),h=(huge?10:kind==='premium'?8:6);
- const stone=mat(huge?0xe4dfd2:kind==='premium'?0xd5c9b2:0xc7bca8),roof=mat(huge?0x343b46:0x555b62),trim=mat(0xf1eadc),windowMat=glass;
- box(g,0,h/2,0,w,h,d,stone);box(g,0,h+.25,0,w+1,.5,d+1,roof);
- // Two side wings and a central entrance create a recognizable mansion silhouette.
- if(huge||kind==='premium'){
-  for(const side of [-1,1]){box(g,side*w*.34,h*.36,d*.12,w*.28,h*.72,d*.72,stone);box(g,side*w*.34,h*.74,d*.12,w*.3,.35,d*.75,roof);}
-  box(g,0,h*.64,d*.52,w*.26,h*.72,.8,trim);
-  for(let side of [-1,1])for(let i=0;i<3;i++)cylinder(g,side*w*.19, h*.38, d*.54+i*.0,.23,.23,h*.72,trim);
+ const g=new THREE.Group();scene.add(g);const huge=kind==='mega';
+ const w=huge?58:kind==='premium'?23:17,d=huge?48:kind==='premium'?19:14,h=huge?17:kind==='premium'?8:6;
+ const stone=mat(huge?0xe8e0ce:kind==='premium'?0xd5c9b2:0xc7bca8),roof=mat(huge?0x303744:0x555b62),trim=mat(0xf4ead7),gold=mat(0xb99a58,.35,.55);
+ if(huge){
+  // Imperial Palace: monumental neoclassical residence with symmetrical wings.
+  box(g,0,.22,0,82,.35,72,mat(0x8c8b82));box(g,0,h/2,0,34,h,27,stone);box(g,0,h+.3,0,36,.6,29,roof);
+  for(const side of [-1,1]){
+   box(g,side*22,6,0,19,12,30,stone);box(g,side*22,12.25,0,20,.5,31,roof);
+   for(let yy=3;yy<11;yy+=3.5)for(let xx of [-6,-2,2,6])box(g,side*22+xx,yy,15.2,1.8,2.1,.08,glass);
+   for(const ex of [-1,1]){const tx=side*22+ex*7.5;box(g,tx,15,ex*8,5,6,5,stone);box(g,tx,18.1,ex*8,5.2,.35,5.2,trim);const cap=new THREE.Mesh(new THREE.ConeGeometry(3.6,4.5,4),roof);cap.position.set(tx,20.4,ex*8);cap.rotation.y=Math.PI/4;g.add(cap);}
+  }
+  box(g,0,13.4,-1,23,8,19,stone);box(g,0,17.55,-1,24,.5,20,roof);
+  for(let xx=-9;xx<=9;xx+=3){box(g,xx,14.3,9.65,1.8,2.8,.08,glass);box(g,xx,10.8,13.75,.22,5.8,.22,trim);}
+  for(let xx of [-10,-5,0,5,10]){cylinder(g,xx,6.1,14.1,.48,.62,11.8,trim);cylinder(g,xx,12.15,14.1,.8,.8,.45,gold);cylinder(g,xx,.35,14.1,.9,.9,.7,trim);}
+  box(g,0,12.5,14.2,25,.65,2.2,trim);box(g,0,13.1,14.2,26,.22,2.4,gold);
+  box(g,0,.35,21,26,.7,10,trim);box(g,0,.75,24,21,.25,7,mat(0xb7b2a8));
+  const ped=new THREE.Mesh(new THREE.ConeGeometry(14,6,3),trim);ped.rotation.y=Math.PI;ped.scale.set(1,.8,.35);ped.position.set(0,19.4,14);g.add(ped);
+  cylinder(g,0,18.7,-2,4.7,4.7,3.2,trim);const dome=new THREE.Mesh(new THREE.SphereGeometry(5,12,8,0,Math.PI*2,0,Math.PI/2),gold);dome.position.set(0,20.2,-2);g.add(dome);cylinder(g,0,26,-2,.18,.18,3,gold);
+  for(const side of [-1,1]){const fx=side*31;box(g,fx,.18,-7,12,.25,9,mat(0x368fae,.2,.25));cylinder(g,fx,.65,-7,2.4,2.8,.7,trim);cylinder(g,fx,1.5,-7,.45,.6,1.8,trim);const water=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,4,8),new THREE.MeshBasicMaterial({color:0x77d9f2}));water.position.set(fx,3.2,-7);g.add(water);for(let i=0;i<7;i++){const shrub=new THREE.Mesh(new THREE.SphereGeometry(1.25,7,6),mat(0x347044));shrub.position.set(side*(35+i%2*3),.9,-25+i*7);g.add(shrub);}}
+  box(g,0,.12,-31,34,.18,5,mat(0x368fae,.2,.2));
+  for(const side of [-1,1]){box(g,side*38,2.2,29,1.1,4.4,1.1,trim);const fin=new THREE.Mesh(new THREE.ConeGeometry(.9,1.8,4),gold);fin.position.set(side*38,5.2,29);g.add(fin);box(g,side*24,1.7,34,27,3.4,.65,stone);}
+  box(g,0,1.65,34,19,3.3,.35,dark);box(g,0,.08,43,25,.16,20,mat(0x777a78));
+ }else{
+  box(g,0,h/2,0,w,h,d,stone);box(g,0,h+.25,0,w+1,.5,d+1,roof);
+  if(kind==='premium'){for(const side of [-1,1]){box(g,side*w*.34,h*.36,d*.12,w*.28,h*.72,d*.72,stone);box(g,side*w*.34,h*.74,d*.12,w*.3,.35,d*.75,roof);}box(g,0,h*.64,d*.52,w*.26,h*.72,.8,trim);for(let side of [-1,1])for(let i=0;i<3;i++)cylinder(g,side*w*.19,h*.38,d*.54,.23,.23,h*.72,trim);}
+  for(let yy=1.8;yy<h-1;yy+=2.5)for(let xx=-w/2+2;xx<w/2-1;xx+=3.6)box(g,xx,yy,d/2+.025,1.45,1.35,.07,glass);
+  box(g,0,1.2,d/2+.08,2,2.4,.15,dark);box(g,w*.63,1.7,-d*.22,w*.38,3.4,d*.66,stone);box(g,w*.63,3.45,-d*.22,w*.4,.35,d*.7,roof);box(g,w*.63,1.4,-d*.22,w*.29,2.6,.12,dark);box(g,0,.035,d+9,w+15,.07,18,mat(0x777b78));
+  for(let side of [-1,1])for(let i=0;i<5;i++){const shrub=new THREE.Mesh(new THREE.SphereGeometry(1.15,7,6),mat(0x3e7548));shrub.position.set(side*(w*.55+2),.9,-d*.35+i*4);g.add(shrub);}
  }
- for(let yy=1.8;yy<h-1;yy+=2.5)for(let xx=-w/2+2;xx<w/2-1;xx+=3.6)box(g,xx,yy,d/2+.025,1.45,1.35,.07,windowMat);
- box(g,0,1.2,d/2+.08,2,2.4,.15,dark);
- // Garage, driveway and landscaped lot.
- box(g,w*.63,1.7,-d*.22,w*.38,3.4,d*.66,stone);box(g,w*.63,3.45,-d*.22,w*.4,.35,d*.7,roof);box(g,w*.63,1.4,-d*.22,w*.29,2.6,.12,dark);
- box(g,0,.035,d+9,w+15,.07,18,mat(0x777b78));
- for(let side of [-1,1])for(let i=0;i<5;i++){const shrub=new THREE.Mesh(new THREE.SphereGeometry(1.15,7,6),mat(0x3e7548));shrub.position.set(side*(w*.55+2),.9,-d*.35+i*4);g.add(shrub)}
- if(huge){const pool=new THREE.Mesh(new THREE.BoxGeometry(12,.18,5),new THREE.MeshStandardMaterial({color:0x3e9fbd,roughness:.22}));pool.position.set(-w*.48,.12,-d*.4);g.add(pool);}
- g.position.set(x,0,z);buildingColliders.push({x,z,w:w+18,d:d+20});return g;
+ g.position.set(x,0,z);buildingColliders.push({x,z,w:huge?92:w+18,d:huge?86:d+20});return g;
 }
 propertyBuilding(155,-245,'starter');propertyBuilding(-410,420,'premium');propertyBuilding(560,-270,'mega');
 // New coastal and hillside residences available as purchasable properties.
@@ -547,7 +558,7 @@ const owned=new Set(save.owned||['Street 160']);
 const propertyCatalog=[
  {id:'starter',name:'Casa Inicial',price:0,description:'Casa simples gratuita para todo piloto que está começando, com quarto, sala e vaga para uma moto.'},
  {id:'premium',name:'Mansão das Colinas',price:650000,description:'Mansão de dois pavimentos na região alta.'},
- {id:'mega',name:'Mansão Imperial',price:5000000,description:'Propriedade gigantesca com piscina, jardins e garagem ampla.'},
+ {id:'mega',name:'Imperial Palace',price:5000000,description:'Palácio monumental com colunas, torres, cúpula dourada, fontes e jardins imperiais.'},
  {id:'casa-praia-1',name:'Casa de Praia',price:280000,description:'Casa de veraneio perto da areia, com varanda e garagem.'},
  {id:'casa-praia-2',name:'Casa Familiar da Orla',price:420000,description:'Casa familiar de dois andares no bairro litorâneo.'},
  {id:'mansao-mar',name:'Mansão Vista do Mar',price:2400000,description:'Mansão costeira com piscina e jardim.'},

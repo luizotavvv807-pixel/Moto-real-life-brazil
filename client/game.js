@@ -3,10 +3,12 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 
 const canvas=document.querySelector('#game');
 const isMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.75));
+// Mobile render budget: keep the image crisp at native resolution without spending GPU time on
+// a shadow pass that the mobile directional light does not use.
+const renderer=new THREE.WebGLRenderer({canvas,antialias:!isMobile,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.75));
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc2d5); scene.fog=new THREE.Fog(0x9bc2d5,650,5200);

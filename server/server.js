@@ -38,7 +38,7 @@ async function authRoutes(req,res,url) {
   const salt=crypto.randomBytes(16).toString('hex'); const hash=(await scrypt(password,salt,64)).toString('hex');
   const wantsAdmin=!!ADMIN_EMAIL && email===ADMIN_EMAIL && !!ADMIN_SETUP_CODE && String(b.adminCode||'')===ADMIN_SETUP_CODE;
   const user={id:crypto.randomUUID(),email,name,salt,hash,role:wantsAdmin?'admin':'player',createdAt:new Date().toISOString()}; users.push(user); saveUsers();
-  const token=sign({sub:user.id,exp:Date.now()+7*24*60*60*1000}); return json(res,201,{token,user:{email:user.email,name:user.name,role:user.role}});
+  const token=sign({sub:user.id,exp:Date.now()+30*24*60*60*1000}); return json(res,201,{token,user:{email:user.email,name:user.name,role:user.role}});
  }
  if(url.pathname==='/api/login'&&req.method==='POST'){
   if(!rateOk(req)) return json(res,429,{error:'Muitas tentativas. Aguarde um minuto.'});
@@ -47,7 +47,7 @@ async function authRoutes(req,res,url) {
   if(!user) return json(res,401,{error:'E-mail ou senha incorretos.'});
   const candidate=await scrypt(password,user.salt,64); const stored=Buffer.from(user.hash,'hex');
   if(candidate.length!==stored.length||!crypto.timingSafeEqual(candidate,stored)) return json(res,401,{error:'E-mail ou senha incorretos.'});
-  const token=sign({sub:user.id,exp:Date.now()+7*24*60*60*1000}); return json(res,200,{token,user:{email:user.email,name:user.name,role:user.role}});
+  const token=sign({sub:user.id,exp:Date.now()+30*24*60*60*1000}); return json(res,200,{token,user:{email:user.email,name:user.name,role:user.role}});
  }
  if(url.pathname==='/api/me'&&req.method==='GET') { const u=authUser(req); return u?json(res,200,{user:{email:u.email,name:u.name,role:u.role}}):json(res,401,{error:'Sessão inválida ou expirada.'}); }
  if(url.pathname==='/api/save'&&req.method==='GET') {

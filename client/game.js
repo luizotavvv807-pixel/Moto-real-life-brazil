@@ -125,6 +125,95 @@ for(let z=-380;z<410;z+=55)for(let s of [-1,1]){
  const x=s*(35+Math.random()*28);
  building(x,z,10+Math.random()*7,13+Math.random()*7,4+Math.random()*8,[0xc2b28f,0xaaa18b,0x9baf91][Math.floor(Math.random()*3)]);
 }
+
+// DISTRITO DA COMUNIDADE — bairro fictício denso, com vielas transitáveis por moto.
+{
+ const cx=1510,cz=-520,cols=7,rows=8,block=42,street=9;
+ const roadMat=mat(0x484746),wallMats=[mat(0xc7a98a),mat(0xb9b7aa),mat(0xd0c0a8),mat(0x9faaa5),mat(0xc2a0a0),mat(0xaaaeb8)];
+ const roofMats=[mat(0x45494d),mat(0x6d6257),mat(0x777b7d)];
+ const trimMats=[mat(0x5d493d),mat(0x2f5363),mat(0x8a583e)];
+ // Acesso principal e malha contínua de vielas com largura para motocicletas.
+ box(scene,cx-185,-.075,cz,12,.14,rows*block+street,asphalt);
+ box(scene,cx-105,-.075,cz,street,.14,rows*block+street,roadMat);
+ box(scene,cx-15,-.075,cz,street,.14,rows*block+street,roadMat);
+ box(scene,cx+75,-.075,cz,street,.14,rows*block+street,roadMat);
+ box(scene,cx+165,-.075,cz,street,.14,rows*block+street,roadMat);
+ for(let row=0;row<=rows;row++){
+  const z=cz-(rows*block)/2+row*block;
+  box(scene,cx,-.075,z,cols*block+street,.14,street,roadMat);
+ }
+ // Rua de ligação até a avenida do anel viário.
+ box(scene,1325,-.075,cz,370,.14,10,asphalt);
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  const x=cx-(cols*block)/2+col*block+block/2;
+  const z=cz-(rows*block)/2+row*block+block/2;
+  const w=25+((row*3+col*5)%5)*2.1;
+  const d=24+((row*7+col*2)%4)*2.2;
+  const h=7+((row*11+col*13)%8)*1.15;
+  const g=new THREE.Group();scene.add(g);
+  const wall=wallMats[(row*cols+col)%wallMats.length];
+  box(g,0,h/2,0,w,h,d,wall);
+  // Lajes, platibandas, telhas e anexos de cobertura em níveis variados.
+  box(g,0,h+.12,0,w+.65,.32,d+.65,roofMats[(row+col)%roofMats.length]);
+  if((row+col)%3!==0)box(g,-w*.18,h+.55,-d*.12,w*.42,.7,d*.38,wallMats[(row+col+2)%wallMats.length]);
+  // Fachada com portas, janelas, grades e pequenas marquises.
+  const front=d/2+.04;
+  box(g,0,1.25,front+.035,1.25,2.45,.12,dark);
+  for(let wx=-w*.34;wx<=w*.35;wx+=w*.68){
+   const wy=3.3+(Math.floor(Math.abs(wx))%2)*1.2;
+   box(g,wx,wy,front+.045,1.55,1.25,.12,glass);
+   box(g,wx,wy,front+.12,1.72,.09,.1,trimMats[(row+col)%3]);
+   for(let k=-1;k<=1;k++)box(g,wx+k*.48,wy,front+.16,.045,1.3,.06,chrome);
+   box(g,wx,wy-.72,front+.18,1.8,.08,.08,chrome);
+  }
+  box(g,0,2.65,front+.45,Math.min(w*.8,8),.16,.95,trimMats[(row+col)%3]);
+  // Escadas externas, varandas e caixas de ar-condicionado.
+  if((row+col)%2===0){
+   for(let step=0;step<5;step++)box(g,w*.28,step*.34+.18,front+.85+step*.34,1.25,.32,.68,concrete);
+   box(g,-w*.24,4.4,front+.48,2.2,.12,.85,chrome);
+   for(let side of [-1,1])box(g,-w*.24+side*1.02,4.8,front+.84,.08,.8,.08,chrome);
+  }
+  box(g,w*.28,2.8,front+.12,1.0,.82,.62,mat(0xbfc6c5));
+  // Reservatório superior, antenas, varais e caixas técnicas.
+  if(h>10){
+   const tank=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,1.35,16),mat(0x647d8c));
+   tank.position.set(w*.27,h+.95,-d*.18);g.add(tank);
+   cylinder(g,-w*.28,h+.85,-d*.2,.055,.055,1.7,dark);
+   box(g,-w*.15,h+.18,-d*.48,2.5,.12,.12,chrome);
+  }
+  g.position.set(x,0,z);
+  buildingColliders.push({x,z,w:w+1.2,d:d+1.2});
+ }
+ // Escadarias públicas largas, muros de contenção e patamares entre níveis.
+ for(let i=0;i<5;i++){
+  const x=cx+185+i*3,z=cz-110+i*48;
+  for(let n=0;n<12;n++)box(scene,x+n*.72,.12+n*.19,z,2.4,.24+n*.38,5.5,concrete);
+  box(scene,x+4.5,2.45,z,1.1,4.9,1.1,mat(0x777b78));
+ }
+ // Postes, fiação aérea, varais e iluminação de vielas.
+ for(let row=0;row<=rows;row++)for(let col=0;col<=cols;col+=2){
+  const x=cx-(cols*block)/2+col*block;
+  const z=cz-(rows*block)/2+row*block;
+  cylinder(scene,x+5,3.8,z+5,.09,.11,7.6,mat(0x674b36));
+  box(scene,x+5,7.55,z+5,1.8,.1,.1,dark);
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),new THREE.MeshStandardMaterial({color:0xffd99a,emissive:0x7c4b18}));
+  lamp.position.set(x+5,7.25,z+5);scene.add(lamp);
+ }
+ for(let row=0;row<=rows;row++){
+  const z=cz-(rows*block)/2+row*block;
+  const cable=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,cols*block,6),dark);
+  cable.position.set(cx,7.35,z+5);cable.rotation.z=Math.PI/2;scene.add(cable);
+ }
+ // Placa de identificação e pequenos espaços comunitários.
+ const sign=box(scene,cx-185,3.1,cz-rows*block/2-12,8,.9,.18,mat(0x245b50));
+ sign.rotation.y=Math.PI/2;
+ box(scene,cx+190,.08,cz+rows*block/2+12,18,.16,6,mat(0x7c766b));
+ for(let i=0;i<8;i++){
+  const bench=box(scene,cx+183+(i%2)*3,.55,cz-100+Math.floor(i/2)*8,2.2,.16,.55,mat(0x765235));
+  bench.rotation.y=(i%2)*Math.PI/2;
+ }
+}
+
 // Hills in distance
 for(let i=0;i<38;i++){let a=i/38*Math.PI*2;let r=330+Math.random()*90;let hill=new THREE.Mesh(new THREE.ConeGeometry(35+Math.random()*35,50+Math.random()*55,7),mat(0x55764d));hill.position.set(Math.cos(a)*r,12,Math.sin(a)*r);hill.scale.z=1.4;scene.add(hill)}
 // Pontos de interesse leves: oficina, posto, mercado e praça.

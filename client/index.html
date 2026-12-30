@@ -190,6 +190,9 @@
 /* Correção de interação em celulares na vertical: não deixar a camada de rotação bloquear os botões. */
 #rotate{display:none!important;pointer-events:none!important;z-index:-1!important}
 .screen{pointer-events:auto}
+
+/* Inicialização direta: esconder login e menu inicial; o jogo entra no mundo automaticamente. */
+#authScreen,#mainMenu{display:none!important;visibility:hidden!important;pointer-events:none!important;opacity:0!important}
 /* Never allow the main menu to cover the live HUD after gameplay starts. */
 body.gameplay-active #mainMenu{display:none!important;visibility:hidden!important;pointer-events:none!important;opacity:0!important}
 button{touch-action:manipulation;cursor:pointer}

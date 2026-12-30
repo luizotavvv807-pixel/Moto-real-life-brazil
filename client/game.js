@@ -887,6 +887,13 @@ function drawMiniMap(){
  ctx.fillStyle='rgba(4,13,22,.9)';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#718493';ctx.lineWidth=3;
  for(const x of [-1120,-260,-190,-120,-50,0,50,120,190,260,1120]){const px=cx+(x-(playerMode==='foot'?playerCharacter.position.x:bike.position.x))*scale;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,h);ctx.stroke();}
  for(const z of [-1120,-300,-210,-120,0,120,240,330,1120]){const pz=cy+(z-(playerMode==='foot'?playerCharacter.position.z:bike.position.z))*scale;ctx.beginPath();ctx.moveTo(0,pz);ctx.lineTo(w,pz);ctx.stroke();}
+ // Malha própria do distrito da comunidade: becos e ruas aparecem quando o jogador se aproxima.
+ const favelaX=1510,favelaZ=-520,playerPos=playerMode==='foot'?playerCharacter.position:bike.position;
+ ctx.strokeStyle='rgba(222,190,145,.78)';ctx.lineWidth=1.7;
+ for(let col=0;col<=7;col++){const x=favelaX-147+col*42;const px=cx+(x-playerPos.x)*scale;ctx.beginPath();ctx.moveTo(px,cy+(-688-playerPos.z)*scale);ctx.lineTo(px,cy+(-352-playerPos.z)*scale);ctx.stroke();}
+ for(let row=0;row<=8;row++){const z=favelaZ-168+row*42;const pz=cy+(z-playerPos.z)*scale;ctx.beginPath();ctx.moveTo(cx+(1363-playerPos.x)*scale,pz);ctx.lineTo(cx+(1657-playerPos.x)*scale,pz);ctx.stroke();}
+ const fx=cx+(favelaX-playerPos.x)*scale,fz=cy+(favelaZ-playerPos.z)*scale;
+ if(fx>-8&&fx<w+8&&fz>-8&&fz<h+8){ctx.fillStyle='#ffc66d';ctx.font='bold 10px sans-serif';ctx.fillText('COMUNIDADE',fx-31,fz-8);}
  ctx.fillStyle='#28c9ff';ctx.beginPath();ctx.arc(cx,cy,5,0,Math.PI*2);ctx.fill();
  const navTarget=missionTarget||raceTarget||(eventMarker?eventMarker.position:null);if(navTarget){const p=playerMode==='foot'?playerCharacter.position:bike.position;const tx=navTarget.x??navTarget.position?.x,tz=navTarget.z??navTarget.position?.z;ctx.fillStyle=missionTarget?'#31d6ff':raceTarget?'#ffd43b':'#ff9f43';ctx.beginPath();ctx.arc(cx+(tx-p.x)*scale,cy+(tz-p.z)*scale,5,0,Math.PI*2);ctx.fill();}
  ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.strokeRect(1,1,w-2,h-2);

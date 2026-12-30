@@ -437,11 +437,14 @@ const vehicleCatalog=[
  {name:'Cupê clássico',type:'car',color:0xc6a13a,max:180,price:2400,asset:'1960s-fastback-coupe'}
 ];
 const uniqueMotoAssets=new Set();
-const duplicateMotoAssets=vehicleCatalog.filter(v=>v.type==='moto').filter(v=>{
- if(!v.asset||uniqueMotoAssets.has(v.asset))return true;
- uniqueMotoAssets.add(v.asset);return false;
-});
-if(duplicateMotoAssets.length)console.warn('Motos removidas por repetirem o mesmo modelo 3D:',duplicateMotoAssets.map(v=>v.name));
+for(let i=vehicleCatalog.length-1;i>=0;i--){
+ const v=vehicleCatalog[i];
+ if(v.type!=='moto')continue;
+ if(!v.asset||uniqueMotoAssets.has(v.asset)){
+  console.warn('Moto removida por repetir ou não possuir modelo 3D exclusivo:',v.name);
+  vehicleCatalog.splice(i,1);
+ }else uniqueMotoAssets.add(v.asset);
+}
 const owned=new Set(save.owned||['Street 160']);
 const propertyCatalog=[
  {id:'starter',name:'Casa Inicial',price:0,description:'Casa simples gratuita para todo piloto que está começando, com quarto, sala e vaga para uma moto.'},

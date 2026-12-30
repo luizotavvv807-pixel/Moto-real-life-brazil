@@ -50,6 +50,36 @@ async function authRoutes(req,res,url) {
   const token=sign({sub:user.id,exp:Date.now()+7*24*60*60*1000}); return json(res,200,{token,user:{email:user.email,name:user.name,role:user.role}});
  }
  if(url.pathname==='/api/me'&&req.method==='GET') { const u=authUser(req); return u?json(res,200,{user:{email:u.email,name:u.name,role:u.role}}):json(res,401,{error:'Sessão inválida ou expirada.'}); }
+ if(url.pathname==='/api/save'&&req.method==='GET') {
+  const u=authUser(req);
+  return u?json(res,200,{save:u.gameSave||null}):json(res,401,{error:'Entre na conta para carregar o progresso.'});
+ }
+ if(url.pathname==='/api/save'&&req.method==='POST') {
+  const u=authUser(req);
+  if(!u)return json(res,401,{error:'Entre na conta para salvar o progresso.'});
+  let b;try{b=await readBody(req)}catch(e){return json(res,400,{error:e.message});}
+  if(!b.save||typeof b.save!=='object'||Array.isArray(b.save))return json(res,400,{error:'Dados de progresso inválidos.'});
+  const allowed=['money','rep','jobs','upgrade','heat','mission','fuel','engine','vehicle','jacket','helmet','gearMode','compactHud','properties','owned','position','worldTime','weather','skin','hair','version','updatedAt'];
+  const clean={};
+  for(const key of allowed)if(Object.prototype.hasOwnProperty.call(b.save,key))clean[key]=b.save[key];
+  for(const key of ['money','rep','jobs','upgrade','heat','fuel','engine','jacket','helmet','worldTime','skin','hair']){
+   if(clean[key]!==undefined){const n=Number(clean[key]);if(!Number.isFinite(n))return json(res,400,{error:'Campo numérico inválido: '+key});clean[key]=Math.max(0,Math.min(key==='money'?100000000:key==='fuel'?100:10000000,n));}
+  }
+  if(clean.vehicle!==undefined&&(typeof clean.vehicle!=='string'||clean.vehicle.length>60))return json(res,400,{error:'Veículo inválido.'});
+  if(clean.gearMode!==undefined&&!['AUTO','MANUAL'].includes(clean.gearMode))return json(res,400,{error:'Câmbio inválido.'});
+  if(clean.weather!==undefined&&!['clear','rain'].includes(clean.weather))return json(res,400,{error:'Clima inválido.'});
+  if(clean.properties!==undefined&&(!Array.isArray(clean.properties)||clean.properties.length>100||clean.properties.some(x=>typeof x!=='string'||x.length>60)))return json(res,400,{error:'Lista de imóveis inválida.'});
+  if(clean.owned!==undefined&&(!Array.isArray(clean.owned)||clean.owned.length>100||clean.owned.some(x=>typeof x!=='string'||x.length>60)))return json(res,400,{error:'Lista de veículos inválida.'});
+  if(clean.position!==undefined){
+   const p=clean.position;
+   if(!p||typeof p!=='object'||!Number.isFinite(Number(p.x))||!Number.isFinite(Number(p.z))||!Number.isFinite(Number(p.rotation)))return json(res,400,{error:'Posição inválida.'});
+   clean.position={x:Math.max(-2450,Math.min(2450,Number(p.x))),z:Math.max(-2450,Math.min(2450,Number(p.z))),rotation:Number(p.rotation)};
+  }
+  const encoded=JSON.stringify(clean);
+  if(encoded.length>10000)return json(res,413,{error:'Progresso excede o limite permitido.'});
+  clean.updatedAt=Date.now();u.gameSave=clean;saveUsers();
+  return json(res,200,{ok:true,updatedAt:clean.updatedAt});
+ }
  if(url.pathname==='/api/admin/claim'&&req.method==='POST') { const u=authUser(req); if(!u) return json(res,401,{error:'Entre na conta primeiro.'}); let b;try{b=await readBody(req)}catch(e){return json(res,400,{error:e.message});} if(!ADMIN_EMAIL||u.email!==ADMIN_EMAIL||!ADMIN_SETUP_CODE||String(b.adminCode||'')!==ADMIN_SETUP_CODE) return json(res,403,{error:'Não autorizado para ativar administrador.'}); u.role='admin';saveUsers();return json(res,200,{ok:true,user:{email:u.email,name:u.name,role:u.role}}); }
  if(url.pathname==='/api/admin/status'&&req.method==='GET') { const u=authUser(req); return u&&u.role==='admin'?json(res,200,{ok:true,role:'admin'}):json(res,403,{error:'Acesso restrito ao administrador.'}); }
  return json(res,404,{error:'Rota não encontrada.'});

@@ -3,28 +3,28 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 
 const canvas=document.querySelector('#game');
 const isMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!isMobile,powerPreference:'low-power'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.25));
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.75));
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.BasicShadowMap;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc2d5); scene.fog=new THREE.Fog(0x9bc2d5,140,760);
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1300);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc2d5); scene.fog=new THREE.Fog(0x9bc2d5,650,5200);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,9000);
 const hemi=new THREE.HemisphereLight(0xcce8ff,0x536044,2.0);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffe0b5,2.2);sun.position.set(-90,140,70);sun.castShadow=!isMobile;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe0b5,2.2);sun.position.set(-90,140,70);sun.castShadow=!isMobile;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
 const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
 const asphalt=mat(0x30343a),lineMat=mat(0xf4e7bd),grass=mat(0x4e7541),sidewalk=mat(0x9b9b91),concrete=mat(0xaaa99f),glass=new THREE.MeshStandardMaterial({color:0x385b70,roughness:.25,metalness:.25}),dark=mat(0x11151b,.55,.2),red=mat(0xc62922,.35,.3),rubber=mat(0x101114),chrome=mat(0x9daab1,.25,.8);
 function box(parent,x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=!isMobile;o.receiveShadow=!isMobile;parent.add(o);return o}
 function cylinder(parent,x,y,z,r1,r2,h,m,rotZ=0){let o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,12),m);o.position.set(x,y,z);o.rotation.z=rotZ;o.castShadow=true;parent.add(o);return o}
-const ground=box(scene,0,-.35,0,5000,.5,5000,grass);
+const ground=box(scene,0,-.35,0,15000,.5,15000,grass);
 const buildingColliders=[];
-const road=box(scene,0,-.08,0,15,.12,4700,asphalt);
-for(let z=-2300;z<2300;z+=24)box(scene,0,.0,z,.18,.025,8,lineMat);
+const road=box(scene,0,-.08,0,15,.12,14100,asphalt);
+for(let z=-6900;z<6900;z+=24)box(scene,0,.0,z,.18,.025,8,lineMat);
 // Perimeter roads make the playable 5 km world navigable beyond the central town.
-for(const x of [-1120,1120]){box(scene,x,-.08,0,12,.12,4700,asphalt);for(let z=-2300;z<2300;z+=48)box(scene,x,.0,z,.18,.025,8,lineMat);}
-for(const z of [-1120,1120]){box(scene,0,-.08,z,4700,.12,12,asphalt);for(let x=-2300;x<2300;x+=48)box(scene,x,.0,z,.18,.025,8,lineMat);}
-for(const x of [-1140,1140])for(const z of [-1140,1140]){const sign=box(scene,x,.9,z,1.2,1.8,.12,mat(0x236b91));sign.rotation.y=Math.PI/4;}
+for(const x of [-3360,3360]){box(scene,x,-.08,0,12,.12,14100,asphalt);for(let z=-6900;z<6900;z+=48)box(scene,x,.0,z,.18,.025,8,lineMat);}
+for(const z of [-3360,3360]){box(scene,0,-.08,z,14100,.12,12,asphalt);for(let x=-6900;x<6900;x+=48)box(scene,x,.0,z,.18,.025,8,lineMat);}
+for(const x of [-3380,3380])for(const z of [-3380,3380]){const sign=box(scene,x,.9,z,1.2,1.8,.12,mat(0x236b91));sign.rotation.y=Math.PI/4;}
 // Expanded fictional Brazilian town: cross streets and neighborhood blocks.
 for(const x of [-260,-190,-120,-50,50,120,190,260]){box(scene,x,-.07,0,10,.13,900,asphalt);for(let z=-420;z<430;z+=18)box(scene,x,-.005,z,.16,.02,7,lineMat)}
 for(const z of [-300,-210,-120,0,120,240,330]){box(scene,0,-.07,z,620,.13,9,asphalt);for(let x=-300;x<310;x+=18)box(scene,x,-.005,z,.16,.02,6,lineMat)}
@@ -89,14 +89,51 @@ for(const z of [-340,-220,-100,20,140,260,380])for(let side of [-1,1]){
  const wire= new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,64,5),mat(0x292d30));
  wire.position.set(side*32,7.75,z+60);wire.rotation.x=Math.PI/2;scene.add(wire);
 }
-// Curbs, road lamps and trees
+// CC0 PBR asset pipeline: real buildings, foliage, pedestrians and street props.
+const environmentLoader=new GLTFLoader();
+const environmentPrototypes={};
+const environmentInstances=[];
+function applyEnvironmentModel(instance,source){
+ if(instance.userData.environmentModelApplied)return;
+ instance.children.forEach((child,index)=>{if(instance.userData.environmentBaseChildCount===undefined||index<instance.userData.environmentBaseChildCount)child.visible=false});
+ const visual=source.clone(true);
+ const raw=new THREE.Box3().setFromObject(visual);
+ const size=raw.getSize(new THREE.Vector3());
+ const targetHeight=instance.userData.environmentHeight||10;
+ visual.scale.setScalar(targetHeight/Math.max(size.y,.001));
+ visual.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(visual);
+ const center=bounds.getCenter(new THREE.Vector3());
+ visual.position.set(-center.x,-bounds.min.y,-center.z);
+ visual.rotation.y=instance.userData.environmentRotation||0;
+ visual.traverse(o=>{if(o.isMesh){o.castShadow=!isMobile;o.receiveShadow=!isMobile}});
+ instance.add(visual);
+ instance.userData.environmentModelApplied=true;
+}
+function registerEnvironmentModel(instance,type,height,rotation=0){
+ instance.userData.environmentModelType=type;
+ instance.userData.environmentHeight=height;
+ instance.userData.environmentRotation=rotation;
+ environmentInstances.push(instance);
+ if(environmentPrototypes[type])applyEnvironmentModel(instance,environmentPrototypes[type]);
+}
+for(const type of ['realistic-city-building','realistic-house','red-brick-house','realistic-green-tree','coconut-palm-tree','realistic-human','double-arm-street-lamp','blue-hatchback-car','silver-sedan-car','blue-pickup-truck','jdm-tuner-sports-car','1960s-fastback-coupe']){
+ environmentLoader.load(new URL('./models/'+type+'.glb',import.meta.url).href,gltf=>{
+  environmentPrototypes[type]=gltf.scene;
+  for(const instance of environmentInstances)if(instance.userData.environmentModelType===type)applyEnvironmentModel(instance,gltf.scene);
+ },undefined,error=>console.warn('Modelo PBR não carregou:',type,error));
+}
 const windTrees=[];
 let windWaveFrame=0;
-for(let z=-2280;z<2300;z+=64){
- for(let s of [-1,1]){
-  box(scene,s*12,.12,z,.18,5,.18,dark);box(scene,s*12,2.6,z,.12,.12,.12,chrome);
-  const trunk=cylinder(scene,s*20,1.4,z,.25,.32,2.8,mat(0x68452c));
-  const crown=new THREE.Mesh(new THREE.SphereGeometry(2.3,8,7),mat(0x28623b));crown.position.set(s*20,4,z);crown.castShadow=true;scene.add(crown);windTrees.push({object:crown,phase:z*.07+s,amp:.025});
+// Curbs, realistic street lamps and detailed tree models along the main road.
+for(let z=-6900;z<6900;z+=64){
+ for(let side of [-1,1]){
+  box(scene,side*12,.12,z,.18,5,.18,dark);
+  const lamp=new THREE.Group();lamp.position.set(side*20,0,z);
+  scene.add(lamp);registerEnvironmentModel(lamp,'double-arm-street-lamp',8.5,side<0?Math.PI:0);
+  const tree=new THREE.Group();tree.position.set(side*30,0,z);
+  scene.add(tree);registerEnvironmentModel(tree,'realistic-green-tree',11);
+  windTrees.push({object:tree,phase:z*.07+side,amp:.018});
  }
 }
 // City blocks around spawn, then rural stretch and roadside buildings
@@ -115,7 +152,12 @@ function building(x,z,w,d,h,color){
  if(w>=15&&h>=7)for(const xx of [-w*.32,w*.32]){box(g,xx,1.25,front+.12,1.05,.9,.55,mat(0xd6d8d5));box(g,xx,1.25,front+.41,.72,.35,.04,mat(0x8b969c));}
  if(h>=12){const tank=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,1.5,10),mat(0x647984));tank.position.set(w*.28,h+.95,-d*.2);g.add(tank);box(g,w*.28,h+1.75,-d*.2,1.9,.12,1.9,chrome);}
  box(g,0,2.65,front+.2,Math.min(w*.72,7),.16,.9,mat(0x9a7651));
- g.position.set(x,0,z);buildingColliders.push({x,z,w:w+1,d:d+1});return g;
+ g.position.set(x,0,z);
+ buildingColliders.push({x,z,w:w+1,d:d+1});
+ // Integra os modelos PBR reais em um conjunto limitado de prédios centrais.
+ const type=h<9?'realistic-house':(Math.random()<.35?'red-brick-house':'realistic-city-building');
+ registerEnvironmentModel(g,type,Math.max(h,7),Math.random()<.5?0:Math.PI);
+ return g;
 }
 for(let z=-180;z<100;z+=34)for(let s of [-1,1]){
  let x=s*(24+Math.random()*16),h=10+Math.random()*28;
@@ -427,7 +469,7 @@ const beach=new THREE.Mesh(new THREE.PlaneGeometry(105,1080),sandMat);beach.rota
 const shoreFoam=new THREE.Mesh(new THREE.PlaneGeometry(7,1080),foamMat);shoreFoam.rotation.x=-Math.PI/2;shoreFoam.position.set(-838,.025,40);scene.add(shoreFoam);
 // Avenida de acesso à orla e calçadão.
 box(scene,-625,-.07,-40,12,.13,760,asphalt);box(scene,-615,-.005,-40,2,.08,760,sidewalk);box(scene,-842,.035,40,5,.12,1080,mat(0xb7ad96));
-function palmTree(x,z,scale=1){const g=new THREE.Group();scene.add(g);cylinder(g,0,2.5*scale,0,.22*scale,.34*scale,5*scale,mat(0x765235));const crown=new THREE.Group();crown.position.y=5.1*scale;g.add(crown);for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const leaf=new THREE.Mesh(new THREE.ConeGeometry(.48*scale,4.2*scale,5),mat(0x28734a));leaf.position.set(Math.cos(a)*1.35*scale,0,Math.sin(a)*1.35*scale);leaf.rotation.z=-Math.cos(a)*.75;leaf.rotation.x=Math.sin(a)*.75;crown.add(leaf)}g.position.set(x,0,z);windTrees.push({object:crown,phase:x*.03+z*.05,amp:.075/Math.max(.7,scale)});}
+function palmTree(x,z,scale=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);registerEnvironmentModel(g,'coconut-palm-tree',10*scale);windTrees.push({object:g,phase:x*.03+z*.05,amp:.018/Math.max(.7,scale)});}
 for(let z=-470;z<=550;z+=38){palmTree(-805,z,.8+(Math.abs(z)%3)*.08);if(z%76===0)palmTree(-760,z+14,.7)}
 // Quiosques de praia com cobertura, balcão e mesas.
 function beachKiosk(x,z,color){const g=new THREE.Group();scene.add(g);box(g,0,1.45,0,8,2.9,6,mat(0xe8d9b9));box(g,0,3.15,0,9,.35,7,mat(color));box(g,0,1.2,3.08,5.5,1.1,.16,mat(0x765235));for(const sx of [-3.4,3.4])for(const sz of [-2.3,2.3])cylinder(g,sx,1.5,sz,.11,.11,3,mat(0x765235));g.position.set(x,0,z);buildingColliders.push({x,z,w:9,d:7});}
@@ -461,7 +503,11 @@ function car(x,z,color){
  box(g,0,.62,2.02,2.05,.22,.16,chrome);box(g,0,.62,-2.02,2.05,.22,.16,dark);
  for(let wx of [-1,1])for(let wz of [-1.25,1.25]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,12),rubber);w.rotation.z=Math.PI/2;w.position.set(wx,.42,wz);g.add(w);g.userData.wheels.push(w);}
  for(let side of [-1,1]){const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.18,.08),new THREE.MeshStandardMaterial({color:0xffefc2,emissive:0x55431d}));head.position.set(side*.63,.95,2.03);g.add(head);const tail=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.08),new THREE.MeshStandardMaterial({color:0xb51f24,emissive:0x421014}));tail.position.set(side*.65,.92,-2.03);g.add(tail);}
- g.position.set(x,0,z);return g;
+ g.position.set(x,0,z);
+ const trafficAssets=['blue-hatchback-car','silver-sedan-car','blue-pickup-truck','jdm-tuner-sports-car','1960s-fastback-coupe'];
+ g.userData.environmentBaseChildCount=g.children.length;
+ registerEnvironmentModel(g,trafficAssets[Math.abs(Math.round(z/58))%trafficAssets.length],1.65,Math.random()<.5?0:Math.PI);
+ return g;
 }
 const traffic=[];for(let i=0;i<13;i++)traffic.push({obj:car((i%2?1:-1)*(3.8),-360+i*58,[0xd5d8dc,0x225e9a,0x9c2b22,0xe1c64e][i%4]),speed:5+(i%4)*2,dir:i%2?1:-1});
 // Viatura policial leve: carro low-poly com identificação e giroflex animado.
@@ -521,7 +567,7 @@ function makePedestrian(seed){
  const head=new THREE.Mesh(new THREE.SphereGeometry(.15,8,7),skin);head.position.y=1.62;g.add(head);
  const hair=new THREE.Mesh(new THREE.SphereGeometry(.155,8,6,0,Math.PI*2,0,Math.PI*.55),mat(seed%2?0x201a17:0x30251d));hair.position.y=1.68;g.add(hair);
  const limbs=[];for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.22,1.32,0);g.add(arm);const a=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.3,3,6),shirt);a.position.y=-.2;arm.add(a);limbs.push(arm);const leg=new THREE.Group();leg.position.set(side*.09,.82,0);g.add(leg);const l=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.34,3,6),trousers);l.position.y=-.22;leg.add(l);const foot=new THREE.Mesh(new THREE.BoxGeometry(.12,.09,.22),shoe);foot.position.set(0,-.43,-.04);leg.add(foot);limbs.push(leg)}
- g.userData.walkLimbs=limbs;g.userData.phase=seed*.8;g.traverse(o=>{if(o.isMesh){o.castShadow=!isMobile;o.receiveShadow=!isMobile}});return g;
+ g.userData.walkLimbs=limbs;g.userData.phase=seed*.8;g.traverse(o=>{if(o.isMesh){o.castShadow=!isMobile;o.receiveShadow=!isMobile}});registerEnvironmentModel(g,'realistic-human',1.8,seed%2?Math.PI:0);return g;
 }
 function makePlayerCharacter(){
  const g=new THREE.Group();
@@ -639,7 +685,7 @@ function makeBike(color=0xc91e2b,style='street'){
   limbs.push({hip,knee,side});
  }
  g.userData.rider={group:rider,head,limbs,torso,jacket,pants,helmet,visor,accent};
- g.traverse(o=>{if(o.isMesh){o.castShadow=!isMobile;o.receiveShadow=!isMobile}});return g;
+ g.traverse(o=>{if(o.isMesh){o.castShadow=!isMobile;o.receiveShadow=!isMobile}});registerEnvironmentModel(g,'realistic-human',1.8);return g;
 }
 const gltfLoader=new GLTFLoader();
 const gltfCache=new Map();

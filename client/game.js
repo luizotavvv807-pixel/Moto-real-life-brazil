@@ -1000,6 +1000,7 @@ function updateModeUI(){const foot=playerMode==='foot';const b=document.getEleme
 
 // Account session: the server authenticates users; the browser never decides admin privileges.
 let authToken=localStorage.getItem('mrlAuthToken')||'';let authUser=null;
+window.addEventListener('mvr-authenticated',event=>{authToken=event.detail?.token||localStorage.getItem('mrlAuthToken')||'';authUser=event.detail?.user||null;});
 let cloudSaveTimer=null,cloudSaveBusy=false;
 function apiBase(){
  if(typeof window.mvrApiBase==='function')return window.mvrApiBase();

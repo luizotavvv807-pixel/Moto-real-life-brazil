@@ -431,10 +431,10 @@ const gltfCache=new Map();
 function attachExternalVehicleModel(target,asset,type='moto'){
  if(!asset||!target)return;
  if(!gltfCache.has(asset)){
-  gltfCache.set(asset,new Promise((resolve,reject)=>gltfLoader.load('/models/'+asset+'.glb',g=>resolve(g.scene),undefined,reject)));
+  gltfCache.set(asset,new Promise((resolve,reject)=>gltfLoader.load(new URL('./models/'+asset+'.glb',import.meta.url).href,g=>resolve(g.scene),undefined,reject)));
  }
  gltfCache.get(asset).then(source=>{
-  if(bike!==target||target.parent!==scene)return;
+  if(target.parent!==scene)return;
   const keep=target.userData.rider?.group||target.userData.driver;
   target.children.forEach(child=>{if(child!==keep)child.visible=false});
   const visual=source.clone(true);
@@ -451,9 +451,9 @@ function attachExternalVehicleModel(target,asset,type='moto'){
   target.userData.externalModel=true;
  }).catch(err=>{gltfCache.delete(asset);console.warn('Modelo GLB não carregou; mantendo modelo interno:',asset,err);});
 }
-let bike=makeBike();scene.add(bike);bike.position.set(0,0,8);bike.userData.name='Street 160';let personalBike=bike;
+let bike=makeBike();scene.add(bike);bike.position.set(0,0,8);bike.userData.name='Street 160';let personalBike=bike;attachExternalVehicleModel(bike,'red-commuter-motorcycle','moto');
 const npcMotorcycles=[];let stolenMotorcycle=null;
-function createNpcMotorcycles(){const spots=[[18,-24],[-17,-72],[25,-132],[-24,-190]];spots.forEach((p,i)=>{const obj=makeBike([0x236fa8,0xc52b31,0x25282d,0x8b8f93][i],'street');obj.position.set(p[0],0,p[1]);obj.rotation.y=i%2?Math.PI:0;obj.userData.type='moto';obj.userData.name=['CG 160 do morador','Fazer do morador','Moto preta do morador','Moto urbana do morador'][i];obj.userData.npcCruise=true;obj.userData.npcBaseZ=p[1];obj.userData.npcPhase=i*1.7;obj.userData.npcSpeed=.65+i*.12;obj.userData.marketPrice=[10000,12000,9000,8000][i];scene.add(obj);npcMotorcycles.push(obj)})}
+function createNpcMotorcycles(){const spots=[[18,-24],[-17,-72],[25,-132],[-24,-190]];spots.forEach((p,i)=>{const obj=makeBike([0x236fa8,0xc52b31,0x25282d,0x8b8f93][i],'street');obj.position.set(p[0],0,p[1]);obj.rotation.y=i%2?Math.PI:0;obj.userData.type='moto';obj.userData.name=['CG 160 do morador','Fazer do morador','Moto preta do morador','Moto urbana do morador'][i];obj.userData.npcCruise=true;obj.userData.npcBaseZ=p[1];obj.userData.npcPhase=i*1.7;obj.userData.npcSpeed=.65+i*.12;obj.userData.marketPrice=[10000,12000,9000,8000][i];scene.add(obj);attachExternalVehicleModel(obj,['blue-street-motorbike','red-sport-bike-motorcycle','black-cruiser-motorcycle','naked-street-motorcycle'][i],'moto');npcMotorcycles.push(obj)})}
 createNpcMotorcycles();
 const playerCharacter=makePlayerCharacter();scene.add(playerCharacter);playerCharacter.visible=false;
 let playerMode='bike',transition=null,footSpeed=0,jumpVelocity=0,interactCooldown=0;

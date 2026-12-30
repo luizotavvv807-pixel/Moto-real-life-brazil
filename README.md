@@ -156,6 +156,8 @@ A quantidade do catálogo acompanha os modelos distintos realmente presentes em 
 - Fachadas do bairro receberam texturas procedurais de reboco com variação de pintura, manchas e relevo sutil.
 - Vielas receberam detalhes adicionais de fachada: venezianas, toldos, varais, antenas, condensadoras e caixas técnicas.
 - Ruas ganharam sarjetas, tampas de drenagem, remendos de asfalto, placas comerciais e iluminação local para cenas noturnas.
+- O minimapa mostra a malha de becos quando o jogador se aproxima; moradores circulam pelas ruas internas.
+- O sistema de perseguição fictícia também pode ser acionado dentro da comunidade quando o jogador está em alta velocidade.
 - A malha de ruas e becos continua dimensionada para circulação de motocicletas.
 
 **Verificação desta atualização:** o workflow do GitHub Actions executa verificação de sintaxe JavaScript, elementos obrigatórios da HUD, catálogo de motos e teste automatizado da API de contas/salvamento. Isso não substitui teste visual jogando no navegador ou em um aparelho Android. O projeto continua em desenvolvimento e ainda não é um jogo completo equivalente a GTA V; os cenários e personagens continuam sendo construídos com geometria e materiais procedurais.

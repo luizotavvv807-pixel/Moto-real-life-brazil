@@ -1168,5 +1168,5 @@ function update(dt,now){
  if(document.getElementById('miniMap')){environmentTick++;if(environmentTick%6===0)drawMiniMap();}
  if(ws&&ws.readyState===1&&now-lastNetSend>100){lastNetSend=now;ws.send(JSON.stringify({type:'move',x:focus.position.x,z:focus.position.z,rot:focus.rotation.y,mode:playerMode==='foot'?'foot':'bike'}));}
 }
-let prev=performance.now();let firstFrameReady=false;function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.04);prev=now;update(dt,now);renderer.render(scene,camera);if(!firstFrameReady){firstFrameReady=true;window.__mvrGameReady=true;}}requestAnimationFrame(loop);
+let prev=performance.now();let firstFrameReady=false;function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.04);prev=now;update(dt,now);renderer.render(scene,camera);if(!firstFrameReady){firstFrameReady=true;window.__mvrGameReady=true;\n // Inicialização direta: não exige passar pelo menu principal.\n if(!window.__mvrAutoLaunchStarted){window.__mvrAutoLaunchStarted=true;queueMicrotask(()=>window.__mvrStartGame?.());}\n}}requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});

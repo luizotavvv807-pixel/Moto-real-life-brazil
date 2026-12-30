@@ -197,6 +197,20 @@ function car(x,z,color){
  g.position.set(x,0,z);return g;
 }
 const traffic=[];for(let i=0;i<13;i++)traffic.push({obj:car((i%2?1:-1)*(3.8),-360+i*58,[0xd5d8dc,0x225e9a,0x9c2b22,0xe1c64e][i%4]),speed:5+(i%4)*2,dir:i%2?1:-1});
+// Viatura policial leve: carro low-poly com identificação e giroflex animado.
+function makePoliceCar(){
+ const g=car(0,-180,0xf0f1ed);
+ g.userData.isPolice=true;
+ const stripe=box(g,0,1.05,.1,2.12,.22,2.9,mat(0x173c68));stripe.position.y=1.03;
+ box(g,0,1.84,-.25,1.55,.12,1.15,mat(0x173c68));
+ const bar=box(g,0,1.88,-.2,.9,.16,.32,dark);
+ const redLamp= new THREE.Mesh(new THREE.BoxGeometry(.38,.18,.3),new THREE.MeshStandardMaterial({color:0xff2020,emissive:0x9b0808}));
+ const blueLamp= new THREE.Mesh(new THREE.BoxGeometry(.38,.18,.3),new THREE.MeshStandardMaterial({color:0x168cff,emissive:0x063c9b}));
+ redLamp.position.set(-.23,1.99,-.2);blueLamp.position.set(.23,1.99,-.2);g.add(redLamp,blueLamp);
+ g.userData.siren=[redLamp,blueLamp];g.userData.basePosition=g.position.clone();
+ return g;
+}
+const policeCar=makePoliceCar();policeCar.visible=save.policeEnabled;
 // Pedestres decorativos: poucos modelos low-poly, com ciclo de caminhada leve para Android.
 // CONTEÚDO 3D ADICIONAL: posto, oficina, comércio, mobiliário urbano e interior explorável.
 function makePump(x,z){const g=new THREE.Group();scene.add(g);box(g,0,.85,0,.72,1.7,.58,mat(0xe6e9ec));box(g,0,1.42,.31,.48,.34,.035,mat(0x142b3a));box(g,0,.25,0,.9,.18,.72,mat(0x303943));const hose=new THREE.CatmullRomCurve3([new THREE.Vector3(.32,1.2,.05),new THREE.Vector3(.62,1.0,.12),new THREE.Vector3(.56,.45,.2),new THREE.Vector3(.38,.36,.2)]);g.add(new THREE.Mesh(new THREE.TubeGeometry(hose,10,.035,6,false),dark));g.position.set(x,0,z);return g}
@@ -431,7 +445,7 @@ function connect(url,name){
 
 // Career, economy and arcade activities. Progress is saved locally on this device.
 const SAVE_KEY='motoRealLifeBrazilSaveV2';
-let save={money:500,rep:0,jobs:0,upgrade:0,heat:0,mission:null,fuel:100,engine:1,vehicle:'Street 160',jacket:0,helmet:0,gearMode:'MANUAL',compactHud:false,properties:[]};
+let save={money:500,rep:0,jobs:0,upgrade:0,heat:0,mission:null,fuel:100,engine:1,vehicle:'Street 160',jacket:0,helmet:0,gearMode:'MANUAL',compactHud:false,policeEnabled:true,properties:[]};
 try{save={...save,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}}catch{}
 // Catálogo com um modelo 3D exclusivo por moto. Não reutilizar o mesmo GLB em motos diferentes.
 const vehicleCatalog=[
@@ -494,12 +508,20 @@ function makeCarModel(color){const g=new THREE.Group();box(g,0,.72,0,2.05,.72,4.
  g.userData.driver=driver;g.traverse(o=>{if(o.isMesh){o.castShadow=!isMobile;o.receiveShadow=!isMobile}});return g}
 function renderVehicleList(){const el=document.getElementById('vehiclePanel');if(!el)return;el.innerHTML='';vehicleCatalog.forEach(v=>{const has=owned.has(v.name)||v.name==='Street 160';const row=document.createElement('div');row.className='vehicleItem';const label=document.createElement('span');label.textContent=(v.type==='moto'?'🏍 ':'🚗 ')+v.name+' · '+v.max+' km/h'+(v.type==='moto'?' · modelo 3D exclusivo':'')+(has?'':' · R$ '+v.price);const btn=document.createElement('button');btn.textContent=has?'USAR':'COMPRAR';btn.onclick=()=>{if(has){swapVehicle(v.name);return}if(save.money<v.price){say('Saldo insuficiente.');return}save.money-=v.price;owned.add(v.name);persist();swapVehicle(v.name)};row.append(label,btn);el.append(row)})}
 function swapVehicle(name){const v=vehicleCatalog.find(x=>x.name===name);if(!v)return;const old=bike.position.clone();scene.remove(bike);bike=v.type==='moto'?makeBike(v.color,v.style||'street'):makeCarModel(v.color);scene.add(bike);bike.position.copy(old);bike.userData.max=v.max/3.6;bike.userData.type=v.type;bike.userData.name=v.name;if(v.asset)attachExternalVehicleModel(bike,v.asset,v.type);save.vehicle=v.name;applyRiderStyle();persist();say(v.name+' selecionado.');renderVehicleList()}
-let missionTarget=null,missionTimer=0,checkpointActive=false,eventMarker=null;
+let missionTarget=null,missionTimer=0,checkpointActive=false,eventMarker=null,policeChasing=false,policeCooldown=0;
 let gear=1,rpm=1200,clutchHeld=false,raceTarget=null,raceTimer=0;const gearMax=[0,40,75,115,160,225,340];
 function updateVehicleUI(){document.getElementById('gear').textContent=save.gearMode==='AUTO'?'A':gear;document.getElementById('rpm').textContent=Math.round(rpm).toLocaleString('pt-BR');document.getElementById('fuel').textContent=Math.floor(save.fuel)}
 function shift(delta){if(save.gearMode==='AUTO')return;gear=THREE.MathUtils.clamp(gear+delta,1,6);updateVehicleUI()}
 document.getElementById('gearUp').onclick=()=>shift(1);document.getElementById('gearDown').onclick=()=>shift(-1);const clutchButton=document.getElementById('clutch');clutchButton.onpointerdown=()=>{clutchHeld=true};['pointerup','pointercancel','pointerleave'].forEach(e=>clutchButton.addEventListener(e,()=>clutchHeld=false));
 document.getElementById('transmissionBtn').onclick=()=>{save.gearMode=save.gearMode==='MANUAL'?'AUTO':'MANUAL';document.getElementById('transmissionBtn').textContent=save.gearMode;persist();updateVehicleUI()};
+function setPoliceEnabled(enabled){
+ save.policeEnabled=!!enabled;
+ policeCar.visible=save.policeEnabled;
+ if(!save.policeEnabled){checkpointActive=false;policeChasing=false;policeCar.position.copy(policeCar.userData.basePosition);document.getElementById('checkpointBtn').textContent='BLITZ';}
+ const b=document.getElementById('policeToggle');if(b)b.textContent=save.policeEnabled?'ATIVADO':'DESATIVADO';
+ persist();say(save.policeEnabled?'Viaturas, blitz e perseguições ativadas.':'Sistema policial desativado.');
+}
+document.getElementById('policeToggle').onclick=()=>setPoliceEnabled(!save.policeEnabled);
 document.getElementById('editHud').onclick=()=>{save.compactHud=!save.compactHud;document.getElementById('hud').classList.toggle('compact',save.compactHud);document.getElementById('editHud').textContent=save.compactHud?'HUD NORMAL':'HUD COMPACTO';persist()};
 document.getElementById('hudCompactBtn').onclick=()=>document.getElementById('editHud').click();
 document.getElementById('serviceBtn').onclick=()=>{if(save.money<80){say('Saldo insuficiente.');return}save.money-=80;save.fuel=100;speed=0;persist();say('Revisão feita e tanque abastecido.');updateVehicleUI()};
@@ -529,7 +551,12 @@ document.getElementById('buyUpgrade').onclick=()=>{if(save.upgrade){say('Sua mel
 // Fictional, button-triggered arcade events; no real-world methods or instructions.
 document.getElementById('stealBtn').onclick=()=>{if(save.mission==='evento'){say('O evento de moto já está ativo. Vá ao marcador amarelo.');return}save.heat=Math.min(5,save.heat+2);save.mission='evento';if(!eventMarker){eventMarker=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,.35,20),new THREE.MeshBasicMaterial({color:0xffc52e}));eventMarker.position.set(30,.3,40);scene.add(eventMarker)}say('EVENTO ARCADE: vá ao marcador amarelo e conclua o desafio fictício.');persist()};
 document.getElementById('chopBtn').onclick=()=>{if(save.mission!=='evento'){say('Primeiro inicie o evento PEGAR MOTO.');return}if(Math.abs(bike.position.x-30)<35&&Math.abs(bike.position.z-40)<45){if(eventMarker){scene.remove(eventMarker);eventMarker=null}const reward=260;save.money+=reward;save.rep+=1;save.jobs+=1;save.heat=Math.max(0,save.heat-1);save.mission=null;persist();say('Evento concluído! Recompensa fictícia: R$ 260.')}else say('Ponto de desmanche fictício: aproxime-se da área marcada perto do bairro industrial.');};
-document.getElementById('checkpointBtn').onclick=()=>{checkpointActive=true;say('BLITZ DE EVENTO: reduza a velocidade para menos de 10 km/h e pare para concluir a inspeção.');};
+document.getElementById('checkpointBtn').onclick=()=>{
+ if(!save.policeEnabled){say('Ative o sistema de viaturas nas configurações para usar a blitz.');return;}
+ checkpointActive=!checkpointActive;
+ document.getElementById('checkpointBtn').textContent=checkpointActive?'BLITZ ON':'BLITZ';
+ say(checkpointActive?'BLITZ ATIVA: aproxime-se do ponto de fiscalização e pare.':'Blitz desativada.');
+};
 document.getElementById('mapBtn').onclick=()=>{const m=document.getElementById('miniMap');if(m){m.classList.toggle('mapVisible');drawMiniMap();say(m.classList.contains('mapVisible')?'Minimapa aberto.':'Minimapa fechado.');}};
 
 // Compact minimap for navigation. It draws only nearby road geometry and the player's location.
@@ -642,7 +669,7 @@ if(initialVehicle){
 if(Number.isInteger(save.worldTime))worldTimeMode=THREE.MathUtils.clamp(save.worldTime,0,2);
 if(save.weather==='rain'){weatherMode='rain';rainPoints.visible=true;document.getElementById('weatherBtn').textContent='CHUVA ON';}
 document.getElementById('timeBtn').textContent=['DIA','PÔR DO SOL','NOITE'][worldTimeMode];
-applyRiderStyle();{const skins=[0xb98261,0x8e5b3f,0xdeb18a,0x70452f],hairColors=[0x211b18,0x49301f,0x171717,0x765338];playerCharacter.userData.skin.color.setHex(skins[(save.skin||0)%4]);playerCharacter.userData.hair.color.setHex(hairColors[(save.hair||0)%4]);}document.getElementById('transmissionBtn').textContent=save.gearMode;document.getElementById('hud').classList.toggle('compact',!!save.compactHud);document.getElementById('editHud').textContent=save.compactHud?'HUD NORMAL':'EDITAR HUD';updateVehicleUI();updateModeUI();if(save.vehicle&&save.vehicle!=='Street 160'&&owned.has(save.vehicle))swapVehicle(save.vehicle);
+applyRiderStyle();{const skins=[0xb98261,0x8e5b3f,0xdeb18a,0x70452f],hairColors=[0x211b18,0x49301f,0x171717,0x765338];playerCharacter.userData.skin.color.setHex(skins[(save.skin||0)%4]);playerCharacter.userData.hair.color.setHex(hairColors[(save.hair||0)%4]);}document.getElementById('transmissionBtn').textContent=save.gearMode;document.getElementById('hud').classList.toggle('compact',!!save.compactHud);if(typeof policeCar!=='undefined'){policeCar.visible=save.policeEnabled!==false;const pt=document.getElementById('policeToggle');if(pt)pt.textContent=save.policeEnabled===false?'DESATIVADO':'ATIVADO';}document.getElementById('editHud').textContent=save.compactHud?'HUD NORMAL':'EDITAR HUD';updateVehicleUI();updateModeUI();if(save.vehicle&&save.vehicle!=='Street 160'&&owned.has(save.vehicle))swapVehicle(save.vehicle);
 let autosaveElapsed=0,gpsTick=0;
 function updateGpsDisplay(){
  const el=document.getElementById('gpsNav');if(!el)return;
@@ -709,7 +736,33 @@ function update(dt,now){
  if(missionTarget){missionTimer-=dt;missionTarget.marker.rotation.y+=dt;if((playerMode==='foot'?playerCharacter.position:bike.position).distanceTo(missionTarget)<9){scene.remove(missionTarget.marker);missionTarget=null;save.money+=180;save.rep+=1;save.jobs+=1;persist();say('ENTREGA CONCLUÍDA! +R$ 180');}else if(missionTimer<=0){scene.remove(missionTarget.marker);missionTarget=null;say('Entrega expirou. Tente outra missão.');}}
  if(raceTarget){raceTimer-=dt;raceTarget.marker.rotation.z+=dt*1.5;if((playerMode==='foot'?playerCharacter.position:bike.position).distanceTo(raceTarget)<10){scene.remove(raceTarget.marker);raceTarget=null;save.money+=250;save.rep+=2;save.jobs++;persist();say('CORRIDA CONCLUÍDA! +R$ 250')}else if(raceTimer<=0){scene.remove(raceTarget.marker);raceTarget=null;say('Tempo da corrida encerrado.')}}
  if(save.fuel<=0&&gas){speed=Math.max(0,speed-10*dt);say('Sem combustível! Procure um posto.')}
- if(checkpointActive&&speed<2.8){checkpointActive=false;save.money=Math.max(0,save.money-10);save.rep+=1;persist();say('Inspeção concluída no evento. Taxa fictícia: R$ 10.');} else if(checkpointActive&&speed>2.8){/* checkpoint remains active until player stops */}
+ if(save.policeEnabled){
+  const focusPos=playerMode==='foot'?playerCharacter.position:bike.position;
+  policeCooldown=Math.max(0,policeCooldown-dt);
+  const policeDistance=policeCar.position.distanceTo(focusPos);
+  const nearPolice=policeDistance<105;
+  if(!policeChasing&&nearPolice&&speed>18&&policeCooldown<=0){
+   policeChasing=true;policeCooldown=14;save.heat=Math.min(5,save.heat+1);say('VIATURA: excesso de velocidade! A polícia iniciou uma perseguição fictícia.');
+  }
+  if(checkpointActive&&Math.abs(focusPos.z+90)<16&&Math.abs(focusPos.x)<8&&speed>14&&!policeChasing){
+   policeChasing=true;policeCooldown=14;save.heat=Math.min(5,save.heat+1);say('BLITZ: você passou em alta velocidade. Viatura iniciou a perseguição!');
+  }
+  if(policeChasing){
+   const behind=new THREE.Vector3(focusPos.x-Math.sin(focusPos===bike.position?bike.rotation.y:playerCharacter.rotation.y)*10,0,focusPos.z-Math.cos(focusPos===bike.position?bike.rotation.y:playerCharacter.rotation.y)*10);
+   policeCar.position.lerp(behind,Math.min(1,dt*.8));
+   const dx=focusPos.x-policeCar.position.x,dz=focusPos.z-policeCar.position.z;
+   policeCar.rotation.y=Math.atan2(dx,dz);
+   policeCar.userData.siren.forEach((lamp,i)=>{lamp.visible=Math.floor(now/180)%2===i});
+   if(policeDistance<5){policeChasing=false;policeCar.position.copy(policeCar.userData.basePosition);say('A viatura alcançou você. Perseguição encerrada.');}
+   else if(save.heat===0&&policeCooldown<=0){policeChasing=false;policeCar.position.copy(policeCar.userData.basePosition);say('Você despistou a viatura.');}
+  }else{
+   policeCar.position.lerp(policeCar.userData.basePosition,Math.min(1,dt*.45));
+   policeCar.userData.siren.forEach(l=>l.visible=false);
+  }
+ }
+ if(checkpointActive&&Math.abs((playerMode==='foot'?playerCharacter.position.z:bike.position.z)+90)<5&&Math.abs(playerMode==='foot'?playerCharacter.position.x:bike.position.x)<5&&speed<2.8){
+  checkpointActive=false;document.getElementById('checkpointBtn').textContent='BLITZ';save.rep+=1;persist();say('Fiscalização concluída. Você parou na blitz.');
+ }
  if(save.heat>0&&Math.random()<dt*.025){save.heat--;persist();}
  pedestrians.forEach(p=>{const u=p.userData;u.talkTime=Math.max(0,(u.talkTime||0)-dt);if(u.talkTime>0){u.phase+=dt*2;p.rotation.y=THREE.MathUtils.damp(p.rotation.y,Math.atan2((playerMode==='foot'?playerCharacter.position.x:bike.position.x)-p.position.x,(playerMode==='foot'?playerCharacter.position.z:bike.position.z)-p.position.z),3,dt);u.walkLimbs.forEach((limb,i)=>{limb.rotation.x=i%2===0?-.12:0});if(u.walkLimbs[0])u.walkLimbs[0].rotation.z=Math.sin(now/90)*.55;}else{if(u.walkLimbs[0])u.walkLimbs[0].rotation.z=0;u.phase+=dt*u.walkSpeed*5;p.position.z+=dt*u.walkSpeed;if(p.position.z>410)p.position.z=-390;const swing=Math.sin(u.phase)*.52;u.walkLimbs.forEach((limb,i)=>{const arm=i<2;limb.rotation.x=(arm?-1:1)*(i%2===0?1:-1)*swing*(arm?.72:1);if(arm)limb.rotation.z=(i===0?1:-1)*.035;});p.position.y=.035+Math.abs(Math.sin(u.phase*2))*.035;}});
  Object.values(others).forEach(o=>{if(o.target){o.bike.position.lerp(o.target,.22);o.avatar.position.lerp(o.target,.22);o.bike.rotation.y=THREE.MathUtils.damp(o.bike.rotation.y,o.rot,.2,dt);o.avatar.rotation.y=THREE.MathUtils.damp(o.avatar.rotation.y,o.rot,.2,dt);}const r=o.bike?.userData.rider;if(r){r.group.rotation.z=THREE.MathUtils.damp(r.group.rotation.z,0,.1,dt);for(const part of r.limbs){if(part.shoulder)part.shoulder.rotation.x=-.08+Math.sin(now/270)*.015;if(part.hip)part.hip.rotation.x=Math.sin(now/270)*.02}}if(o.avatar?.visible){const u=o.avatar.userData;u.phase+=dt*7;for(const part of u.limbs){if(part.kind==='leg')part.joint.rotation.x=Math.sin(u.phase)*(part.side===1?1:-1)*.35;}}});

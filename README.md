@@ -30,7 +30,7 @@ Crie uma conta usando esse e-mail e informe o `ADMIN_SETUP_CODE` no campo de ati
 O armazenamento atual usa `server/data/users.json`. Em hospedagens com disco efêmero, as contas podem ser perdidas ao reiniciar/reimplantar. Configure disco persistente ou migre para PostgreSQL/SQLite persistente antes de uso público.
 
 ## Casa inicial e progresso
-A Casa Inicial custa R$ 0 e já aparece como propriedade do jogador. O dinheiro e as demais compras continuam salvos localmente no dispositivo nesta build; ainda não são sincronizados com a conta no servidor.
+A Casa Inicial custa R$ 0 e já aparece como propriedade do jogador. O progresso do jogador é salvo localmente e sincronizado com a conta autenticada pela API `/api/save`. A cópia no servidor usa o mesmo arquivo JSON das contas; em hospedagens com disco efêmero, configure armazenamento persistente para não perder o progresso.
 
 ## Limitações
 Esta é uma build de desenvolvimento leve, não um jogo comercial completo. Os modelos são low-poly/procedurais, o mapa é demonstrativo, e o multiplayer ainda sincroniza somente posições. O papel admin existe no backend, mas ainda não há painel administrativo com ferramentas de moderação. O APK não foi compilado neste ambiente.
@@ -128,3 +128,16 @@ O workflow `.github/workflows/validate-game.yml` executa `npm ci`, verifica a si
 - O workflow de CI verifica nomes, arquivos existentes e unicidade dos modelos das motocicletas.
 
 A quantidade do catálogo acompanha os modelos distintos realmente presentes em `client/models`; para ampliar sem repetições, é necessário adicionar novos arquivos GLB diferentes.
+
+
+## Salvamento em nuvem e navegação (29/12/2026)
+- API autenticada `GET /api/save` e `POST /api/save`; cada jogador só acessa o próprio progresso.
+- O servidor valida os campos aceitos, limita o tamanho e grava o progresso associado à conta.
+- O cliente carrega a cópia mais recente ao entrar e sincroniza alterações automaticamente, além do salvamento local.
+- Posição do jogador, veículo atual, veículos comprados, imóveis, dinheiro, reputação, combustível, personalização, clima e horário ficam incluídos no progresso.
+- O jogo salva a posição automaticamente durante a sessão e ao sair da página.
+- HUD de GPS informa o tipo de atividade, distância aproximada e direção cardinal.
+- Entregas e corridas agora podem levar a pontos diferentes do centro, incluindo praia, fazenda, bairro industrial e áreas externas.
+- O workflow executa teste de integração de saúde do servidor, cadastro, autenticação, bloqueio de acesso sem sessão e gravação/leitura do progresso na nuvem.
+
+**Limitação:** o salvamento em nuvem depende do servidor publicado e de armazenamento persistente. O teste automatizado não confirma estabilidade de hospedagem nem teste visual no navegador ou em Android.

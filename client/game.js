@@ -1000,52 +1000,39 @@ function updateModeUI(){const foot=playerMode==='foot';const b=document.getEleme
 
 // Account session: the server authenticates users; the browser never decides admin privileges.
 let authToken=localStorage.getItem('mrlAuthToken')||'';let authUser=null;
-let cloudSaveReady=false,cloudSaveTimer=null,cloudSaveBusy=false;
+window.addEventListener('mvr-authenticated',event=>{authToken=event.detail?.token||localStorage.getItem('mrlAuthToken')||'';authUser=event.detail?.user||null;});
+let cloudSaveTimer=null,cloudSaveBusy=false;
+function apiBase(){
+ if(typeof window.mvrApiBase==='function')return window.mvrApiBase();
+ return location.protocol==='http:'||location.protocol==='https:'?location.origin:'';
+}
 async function cloudRequest(method,body){
+ const base=apiBase();
+ if(!base)throw new Error('Configure o endereço do servidor nas configurações para sincronizar na nuvem.');
  const headers={'Content-Type':'application/json'};if(authToken)headers.Authorization='Bearer '+authToken;
- const response=await fetch(apiBase()+'/api/save',{method,headers,...(body?{body:JSON.stringify(body)}:{})});
+ const response=await fetch(base+'/api/save',{method,headers,...(body?{body:JSON.stringify(body)}:{})});
  const data=await response.json().catch(()=>({error:'Resposta inválida do servidor.'}));
- if(!response.ok)throw new Error(data.error||'Falha ao sincronizar progresso.');
+ if(!response.ok){const error=new Error(data.error||'Falha ao sincronizar progresso.');error.status=response.status;throw error;}
  return data;
 }
 function queueCloudSave(){
- if(!authToken||!cloudSaveReady)return;
+ if(!authToken)return;
  clearTimeout(cloudSaveTimer);
  cloudSaveTimer=setTimeout(async()=>{
- showScreen('authScreen');
- if(!authToken)return;
- try{
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),10000);
-  let response;
-  try{response=await fetch(apiBase()+'/api/me',{headers:{Authorization:'Bearer '+authToken},cache:'no-store',signal:controller.signal});}
-  finally{clearTimeout(timeout);}
-  const data=await response.json().catch(()=>({}));
-  if(response.status===401||response.status===403){
-   authToken='';authUser=null;localStorage.removeItem('mrlAuthToken');
-   showScreen('authScreen');setAuthMessage('Sua sessão expirou. Entre novamente.');
-   return;
-  }
-  if(!response.ok)throw new Error(data.error||'Não foi possível validar a sessão.');
-  if(!data.user)throw new Error('Resposta inválida ao validar a sessão.');
-  authUser=data.user;
-  await loadCloudSave();
-  applySignedIn(authUser);
- }catch(error){
-  // Falha de rede não significa sessão inválida: mantenha o token para a próxima abertura.
-  if(error.name==='AbortError'||error instanceof TypeError||!navigator.onLine){
-   const label=document.getElementById('signedInAs');
-   if(label)label.textContent='CONTA SALVA • SEM CONEXÃO • VALIDAÇÃO PENDENTE';
-   showScreen('mainMenu');
-   setAuthMessage('Sem internet. Você pode jogar offline; sua conta será validada quando a conexão voltar.');
-   return;
-  }
-  const label=document.getElementById('signedInAs');
-  if(label)label.textContent='CONTA SALVA • VALIDAÇÃO PENDENTE';
-  showScreen('mainMenu');
-  setAuthMessage('Não foi possível validar agora. Sua sessão foi preservada.');
- }
-})();
+  if(!authToken||cloudSaveBusy)return;
+  cloudSaveBusy=true;
+  try{
+   await cloudRequest('POST',{save});
+  }catch(error){
+   if(error.status===401||error.status===403){
+    authToken='';authUser=null;localStorage.removeItem('mrlAuthToken');
+    const label=document.getElementById('signedInAs');
+    if(label)label.textContent='SESSÃO EXPIRADA • PROGRESSO LOCAL PRESERVADO';
+   }
+   console.warn('Falha ao sincronizar progresso; a cópia local foi preservada:',error);
+  }finally{cloudSaveBusy=false;}
+ },800);
+}
 refreshCareer();renderVehicleList();renderProperties();
 const initialVehicle=vehicleCatalog.find(v=>v.name===(save.vehicle||'Street 160'))||vehicleCatalog.find(v=>v.name==='Street 160');
 if(initialVehicle){

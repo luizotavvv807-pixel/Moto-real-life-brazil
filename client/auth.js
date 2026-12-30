@@ -2,6 +2,13 @@
 (()=>{
  const $=id=>document.getElementById(id);
  const status=t=>{const el=$('authStatus');if(el)el.textContent=t;};
+ function apiBase(){
+  if(location.protocol==='http:'||location.protocol==='https:')return location.origin;
+  const raw=$('serverUrl')?.value.trim()||$('serverUrl2')?.value.trim()||'';
+  if(!raw)return '';
+  try{const u=new URL(raw);if(u.protocol==='wss:')u.protocol='https:';else if(u.protocol==='ws:')u.protocol='http:';else if(u.protocol!=='https:'&&u.protocol!=='http:')return '';return u.origin;}catch{return '';}
+ }
+ window.mvrApiBase=apiBase;
  let busy=false;
  async function submit(mode,event){
   event.preventDefault();event.stopImmediatePropagation();if(busy)return;
@@ -15,7 +22,8 @@
   status(mode==='register'?'Criando sua conta...':'Verificando seus dados...');
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);
   try{
-   const response=await fetch(location.origin+(mode==='register'?'/api/register':'/api/login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,name}),signal:controller.signal,cache:'no-store'});
+   const base=apiBase();if(!base)throw new Error('Configure o endereço do servidor nas configurações antes de entrar ou criar uma conta.');
+   const response=await fetch(base+(mode==='register'?'/api/register':'/api/login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,name}),signal:controller.signal,cache:'no-store'});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||'Servidor recusou a solicitação ('+response.status+').');
    if(!data.token||!data.user)throw new Error('Resposta inválida do servidor.');

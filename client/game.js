@@ -121,7 +121,7 @@ function applyEnvironmentModel(instance,source){
  instance.add(visual);
  instance.userData.environmentModelApplied=true;
 }
-for(const type of ['realistic-city-building','realistic-house']){
+for(const type of ['realistic-city-building','realistic-house','red-brick-house']){
  environmentLoader.load(new URL('./models/'+type+'.glb',import.meta.url).href,gltf=>{
   environmentPrototypes[type]=gltf.scene;
   for(const instance of environmentInstances)if(instance.userData.environmentModelType===type)applyEnvironmentModel(instance,gltf.scene);
@@ -146,7 +146,7 @@ function building(x,z,w,d,h,color){
  buildingColliders.push({x,z,w:w+1,d:d+1});
  // Integra os modelos PBR reais em um conjunto limitado de prédios centrais.
  if(environmentInstances.length<24){
-  const type=h<9?'realistic-house':'realistic-city-building';
+  const type=h<9?'realistic-house':(Math.random()<.35?'red-brick-house':'realistic-city-building');
   g.userData.environmentModelType=type;g.userData.environmentHeight=h;
   g.userData.environmentRotation=Math.random()<.5?0:Math.PI;
   environmentInstances.push(g);

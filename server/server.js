@@ -56,7 +56,7 @@ async function authRoutes(req,res,url) {
 }
 const PUBLIC_DIR = path.resolve(__dirname, '../client');
 const MIME = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon'};
-const MODEL_ASSETS = new Set(["red-commuter-motorcycle","orange-dirt-bike","naked-street-motorcycle","blue-sport-bike-motorcycle","black-cruiser-motorcycle","red-sport-bike-motorcycle","green-motocross-bike","blue-street-motorbike","touring-motorcycle","cafe-racer-motorcycle","modern-commuter-scooter","adventure-touring-motorcycle","sport-motorcycle","cyberpunk-motorcycle","mint-green-retro-scooter","black-moped","scrambler-motorcycle","bobber-motorcycle","vintage-classic-motorcycle","blue-hatchback-car","silver-sedan-car","blue-pickup-truck","jdm-tuner-sports-car","1960s-fastback-coupe"]);
+const MODEL_ASSETS = new Set(["red-commuter-motorcycle","orange-dirt-bike","naked-street-motorcycle","blue-sport-bike-motorcycle","black-cruiser-motorcycle","red-sport-bike-motorcycle","green-motocross-bike","blue-street-motorbike","touring-motorcycle","cafe-racer-motorcycle","modern-commuter-scooter","adventure-touring-motorcycle","red-sport-bike-motorcycle","cyberpunk-motorcycle","mint-green-retro-scooter","black-moped","scrambler-motorcycle","bobber-motorcycle","vintage-classic-motorcycle","blue-hatchback-car","silver-sedan-car","blue-pickup-truck","jdm-tuner-sports-car","1960s-fastback-coupe"]);
 const modelCacheDir = path.join(DATA_DIR, 'models');
 const localModelDir = path.join(PUBLIC_DIR, 'models');
 fs.mkdirSync(modelCacheDir, { recursive: true });

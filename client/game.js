@@ -100,6 +100,33 @@ for(let z=-6900;z<6900;z+=64){
  }
 }
 // City blocks around spawn, then rural stretch and roadside buildings
+// CC0 realistic environment models. Keep a small hero set to protect mobile performance.
+const environmentLoader=new GLTFLoader();
+const environmentPrototypes={};
+const environmentInstances=[];
+function applyEnvironmentModel(instance,source){
+ if(instance.userData.environmentModelApplied)return;
+ instance.children.forEach(child=>{child.visible=false});
+ const visual=source.clone(true);
+ const raw=new THREE.Box3().setFromObject(visual);
+ const size=raw.getSize(new THREE.Vector3());
+ const targetHeight=instance.userData.environmentHeight||10;
+ visual.scale.setScalar(targetHeight/Math.max(size.y,.001));
+ visual.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(visual);
+ const center=bounds.getCenter(new THREE.Vector3());
+ visual.position.set(-center.x,-bounds.min.y,-center.z);
+ visual.rotation.y=instance.userData.environmentRotation||0;
+ visual.traverse(o=>{if(o.isMesh){o.castShadow=!isMobile;o.receiveShadow=!isMobile}});
+ instance.add(visual);
+ instance.userData.environmentModelApplied=true;
+}
+for(const type of ['realistic-city-building','realistic-house']){
+ environmentLoader.load(new URL('./models/'+type+'.glb',import.meta.url).href,gltf=>{
+  environmentPrototypes[type]=gltf.scene;
+  for(const instance of environmentInstances)if(instance.userData.environmentModelType===type)applyEnvironmentModel(instance,gltf.scene);
+ },undefined,error=>console.warn('Modelo de ambiente não carregou:',type,error));
+}
 function building(x,z,w,d,h,color){
  const g=new THREE.Group();scene.add(g);box(g,0,h/2,0,w,h,d,mat(color));
  box(g,0,h+.12,0,w+.25,.25,d+.25,mat(0x55575a));
@@ -115,7 +142,17 @@ function building(x,z,w,d,h,color){
  if(w>=15&&h>=7)for(const xx of [-w*.32,w*.32]){box(g,xx,1.25,front+.12,1.05,.9,.55,mat(0xd6d8d5));box(g,xx,1.25,front+.41,.72,.35,.04,mat(0x8b969c));}
  if(h>=12){const tank=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,1.5,10),mat(0x647984));tank.position.set(w*.28,h+.95,-d*.2);g.add(tank);box(g,w*.28,h+1.75,-d*.2,1.9,.12,1.9,chrome);}
  box(g,0,2.65,front+.2,Math.min(w*.72,7),.16,.9,mat(0x9a7651));
- g.position.set(x,0,z);buildingColliders.push({x,z,w:w+1,d:d+1});return g;
+ g.position.set(x,0,z);
+ buildingColliders.push({x,z,w:w+1,d:d+1});
+ // Integra os modelos PBR reais em um conjunto limitado de prédios centrais.
+ if(environmentInstances.length<24){
+  const type=h<9?'realistic-house':'realistic-city-building';
+  g.userData.environmentModelType=type;g.userData.environmentHeight=h;
+  g.userData.environmentRotation=Math.random()<.5?0:Math.PI;
+  environmentInstances.push(g);
+  if(environmentPrototypes[type])applyEnvironmentModel(g,environmentPrototypes[type]);
+ }
+ return g;
 }
 for(let z=-180;z<100;z+=34)for(let s of [-1,1]){
  let x=s*(24+Math.random()*16),h=10+Math.random()*28;

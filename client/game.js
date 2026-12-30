@@ -485,13 +485,19 @@ document.getElementById('engineBtn').onclick=()=>{if(save.engine>=2){say('Motor 
 let outfitIndex=Number(save.jacket||0);function applyRiderStyle(){const r=bike.userData.rider;if(!r)return;const jacketColors=[0x15191f,0x245a8d,0x6b2525,0x285b45],helmetColors=[0x111b26,0xe4e7eb,0xc42b31,0x17191d];r.jacket.color.setHex(jacketColors[outfitIndex%jacketColors.length]);r.helmet.color.setHex(helmetColors[(save.helmet||0)%helmetColors.length]);if(playerCharacter?.userData?.jacket)playerCharacter.userData.jacket.color.setHex(jacketColors[outfitIndex%jacketColors.length]);}document.getElementById('jacketBtn').onclick=()=>{outfitIndex=(outfitIndex+1)%4;save.jacket=outfitIndex;applyRiderStyle();persist();say('Jaqueta do personagem alterada.')};
 document.getElementById('helmetBtn').onclick=()=>{save.helmet=((save.helmet||0)+1)%4;applyRiderStyle();persist();say('Capacete do personagem alterado.')};
 document.getElementById('faceBtn').onclick=()=>{const skins=[0xb98261,0x8e5b3f,0xdeb18a,0x70452f];const i=save.skin=((save.skin||0)+1)%4;playerCharacter.userData.skin.color.setHex(skins[i]);persist();say('Tom de pele alterado.');};document.getElementById('hairBtn').onclick=()=>{const colors=[0x211b18,0x49301f,0x171717,0x765338];const i=save.hair=((save.hair||0)+1)%4;playerCharacter.userData.hair.color.setHex(colors[i]);persist();say('Cabelo alterado.');};
-document.getElementById('raceBtn').onclick=()=>{if(raceTarget){say('Corrida já iniciada.');return}raceTarget=new THREE.Vector3(0,0,-260);raceTimer=90;const m=new THREE.Mesh(new THREE.TorusGeometry(7,.5,6,16),new THREE.MeshBasicMaterial({color:0xffd43b}));m.rotation.x=Math.PI/2;m.position.copy(raceTarget);scene.add(m);raceTarget.marker=m;say('CORRIDA: alcance o arco dourado em 90 segundos. Recompensa R$ 250.')};
+document.getElementById('raceBtn').onclick=()=>{if(raceTarget){say('Corrida já iniciada.');return}const racePoints=[[0,-260],[360,470],[-625,-410],[-430,760],[545,330],[470,-150]];const rp=racePoints[Math.floor(Math.random()*racePoints.length)];raceTarget=new THREE.Vector3(rp[0],0,rp[1]);raceTimer=120;const m=new THREE.Mesh(new THREE.TorusGeometry(7,.5,6,16),new THREE.MeshBasicMaterial({color:0xffd43b}));m.rotation.x=Math.PI/2;m.position.copy(raceTarget);scene.add(m);raceTarget.marker=m;say('CORRIDA: alcance o arco dourado em 120 segundos. Recompensa R$ 250.')};
 
 const toast=document.getElementById('missionToast');
-function persist(){save.owned=[...owned];save.properties=[...propertyOwned];localStorage.setItem(SAVE_KEY,JSON.stringify(save));refreshCareer()}
+function persist(){
+ save.owned=[...owned];save.properties=[...propertyOwned];
+ if(bike?.position)save.position={x:bike.position.x,z:bike.position.z,rotation:bike.rotation.y};
+ save.version=3;
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(err){console.warn('Não foi possível salvar o progresso local:',err);}
+ refreshCareer();
+}
 function refreshCareer(){document.getElementById('money').textContent=save.money.toLocaleString('pt-BR');document.getElementById('careerMoney').textContent='R$ '+save.money.toLocaleString('pt-BR');document.getElementById('careerRep').textContent=save.rep;document.getElementById('careerJobs').textContent=save.jobs;document.getElementById('careerBike').textContent=save.upgrade?'Preparada +'+save.upgrade:'Padrão'}
 function say(t){toast.textContent=t;toast.style.display='block'}
-function startDelivery(){if(missionTarget){say('Você já tem uma entrega ativa. Siga até o marcador azul.');return}const points=[[-95,-170],[105,-230],[180,145],[-210,260],[40,315]];const pt=points[Math.floor(Math.random()*points.length)];missionTarget=new THREE.Vector3(pt[0],0,pt[1]);missionTimer=180;const marker=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,.25,20),new THREE.MeshBasicMaterial({color:0x28c9ff}));marker.position.set(pt[0],.25,pt[1]);scene.add(marker);missionTarget.marker=marker;say('ENTREGA ACEITA: alcance o círculo azul em até 3 minutos. Recompensa: R$ 180.')}
+function startDelivery(){if(missionTarget){say('Você já tem uma entrega ativa. Siga até o marcador azul.');return}const points=[[-95,-170],[105,-230],[180,145],[-210,260],[40,315],[-748,170],[545,330],[-430,760],[470,590],[-690,-365],[-760,-330],[600,365]];const pt=points[Math.floor(Math.random()*points.length)];missionTarget=new THREE.Vector3(pt[0],0,pt[1]);missionTimer=180;const marker=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,.25,20),new THREE.MeshBasicMaterial({color:0x28c9ff}));marker.position.set(pt[0],.25,pt[1]);scene.add(marker);missionTarget.marker=marker;say('ENTREGA ACEITA: alcance o círculo azul em até 3 minutos. Recompensa: R$ 180.')}
 document.getElementById('jobBtn').onclick=startDelivery;document.getElementById('careerJob').onclick=startDelivery;
 document.getElementById('buyUpgrade').onclick=()=>{if(save.upgrade){say('Sua melhoria já foi comprada.');return}if(save.money<350){say('Saldo insuficiente: faltam R$ 350.');return}save.money-=350;save.upgrade=1;save.rep+=2;persist();say('Melhoria instalada! Aceleração aumentada.')};
 // Fictional, button-triggered arcade events; no real-world methods or instructions.
@@ -508,7 +514,7 @@ function drawMiniMap(){
  for(const x of [-1120,-260,-190,-120,-50,0,50,120,190,260,1120]){const px=cx+(x-(playerMode==='foot'?playerCharacter.position.x:bike.position.x))*scale;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,h);ctx.stroke();}
  for(const z of [-1120,-300,-210,-120,0,120,240,330,1120]){const pz=cy+(z-(playerMode==='foot'?playerCharacter.position.z:bike.position.z))*scale;ctx.beginPath();ctx.moveTo(0,pz);ctx.lineTo(w,pz);ctx.stroke();}
  ctx.fillStyle='#28c9ff';ctx.beginPath();ctx.arc(cx,cy,5,0,Math.PI*2);ctx.fill();
- if(missionTarget){const p=playerMode==='foot'?playerCharacter.position:bike.position;ctx.fillStyle='#31d6ff';ctx.beginPath();ctx.arc(cx+(missionTarget.x-p.x)*scale,cy+(missionTarget.z-p.z)*scale,4,0,Math.PI*2);ctx.fill();}
+ const navTarget=missionTarget||raceTarget||(eventMarker?eventMarker.position:null);if(navTarget){const p=playerMode==='foot'?playerCharacter.position:bike.position;const tx=navTarget.x??navTarget.position?.x,tz=navTarget.z??navTarget.position?.z;ctx.fillStyle=missionTarget?'#31d6ff':raceTarget?'#ffd43b':'#ff9f43';ctx.beginPath();ctx.arc(cx+(tx-p.x)*scale,cy+(tz-p.z)*scale,5,0,Math.PI*2);ctx.fill();}
  ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.strokeRect(1,1,w-2,h-2);
 }
 
@@ -550,11 +556,39 @@ async function loginOrRegister(mode){const email=document.getElementById('authEm
 document.getElementById('loginBtn').onclick=()=>loginOrRegister('login');document.getElementById('registerBtn').onclick=()=>loginOrRegister('register');
 document.getElementById('logoutBtn').onclick=()=>{authToken='';authUser=null;sessionStorage.removeItem('mrlAuthToken');if(ws){ws.close();ws=null}showScreen('authScreen');setAuthMessage('Você saiu da conta.')};
 (async()=>{if(authToken){try{const r=await fetch(apiBase()+'/api/me',{headers:{Authorization:'Bearer '+authToken}});const d=await r.json();if(!r.ok)throw new Error();applySignedIn(d.user)}catch{authToken='';sessionStorage.removeItem('mrlAuthToken');showScreen('authScreen');setAuthMessage('Entre novamente para continuar.')}}else showScreen('authScreen')})();
-refreshCareer();renderVehicleList();renderProperties();const initialVehicle=vehicleCatalog.find(v=>v.name===(save.vehicle||'Street 160'));if(!initialVehicle)save.vehicle='Street 160';const selectedInitialVehicle=initialVehicle||vehicleCatalog.find(v=>v.name==='Street 160');if(selectedInitialVehicle?.asset)attachExternalVehicleModel(bike,selectedInitialVehicle.asset,'moto');applyRiderStyle();{const skins=[0xb98261,0x8e5b3f,0xdeb18a,0x70452f],hairColors=[0x211b18,0x49301f,0x171717,0x765338];playerCharacter.userData.skin.color.setHex(skins[(save.skin||0)%4]);playerCharacter.userData.hair.color.setHex(hairColors[(save.hair||0)%4]);}document.getElementById('transmissionBtn').textContent=save.gearMode;document.getElementById('hud').classList.toggle('compact',!!save.compactHud);document.getElementById('editHud').textContent=save.compactHud?'HUD NORMAL':'EDITAR HUD';updateVehicleUI();updateModeUI();if(save.vehicle&&save.vehicle!=='Street 160'&&owned.has(save.vehicle))swapVehicle(save.vehicle);
+refreshCareer();renderVehicleList();renderProperties();
+const initialVehicle=vehicleCatalog.find(v=>v.name===(save.vehicle||'Street 160'))||vehicleCatalog.find(v=>v.name==='Street 160');
+if(initialVehicle){
+ save.vehicle=initialVehicle.name;
+ if(save.position&&Number.isFinite(save.position.x)&&Number.isFinite(save.position.z)){
+  bike.position.set(THREE.MathUtils.clamp(save.position.x,-2450,2450),0,THREE.MathUtils.clamp(save.position.z,-2450,2450));
+  if(Number.isFinite(save.position.rotation))bike.rotation.y=save.position.rotation;
+ }
+ swapVehicle(initialVehicle.name);
+}
+applyRiderStyle();{const skins=[0xb98261,0x8e5b3f,0xdeb18a,0x70452f],hairColors=[0x211b18,0x49301f,0x171717,0x765338];playerCharacter.userData.skin.color.setHex(skins[(save.skin||0)%4]);playerCharacter.userData.hair.color.setHex(hairColors[(save.hair||0)%4]);}document.getElementById('transmissionBtn').textContent=save.gearMode;document.getElementById('hud').classList.toggle('compact',!!save.compactHud);document.getElementById('editHud').textContent=save.compactHud?'HUD NORMAL':'EDITAR HUD';updateVehicleUI();updateModeUI();if(save.vehicle&&save.vehicle!=='Street 160'&&owned.has(save.vehicle))swapVehicle(save.vehicle);
+let autosaveElapsed=0,gpsTick=0;
+function updateGpsDisplay(){
+ const el=document.getElementById('gpsNav');if(!el)return;
+ const target=missionTarget||raceTarget||(eventMarker?eventMarker.position:null);
+ if(!target){el.textContent='GPS • Sem destino ativo';el.classList.remove('gpsActive');return;}
+ const p=playerMode==='foot'?playerCharacter.position:bike.position;
+ const tx=target.x??target.position?.x,tz=target.z??target.position?.z;
+ const dx=tx-p.x,dz=tz-p.z,dist=Math.hypot(dx,dz);
+ const bearing=(Math.atan2(dx,-dz)*180/Math.PI+360)%360;
+ const names=['N','NE','L','SE','S','SO','O','NO'];
+ const direction=names[Math.round(bearing/45)%8];
+ const type=missionTarget?'ENTREGA':raceTarget?'CORRIDA':'EVENTO';
+ el.textContent='GPS • '+type+' • '+Math.round(dist)+' m • '+direction;
+ el.classList.add('gpsActive');
+}
 function update(dt,now){
  updateEngineAudio();
  updateEnvironment(dt);
  if(!playing)return;
+ autosaveElapsed+=dt;
+ if(autosaveElapsed>=5){autosaveElapsed=0;persist();}
+ if(gpsTick++%12===0)updateGpsDisplay();
  interactCooldown=Math.max(0,interactCooldown-dt);
  const gas=keys['w']||keys['arrowup']||touch.gas,brake=keys['s']||keys['arrowdown']||touch.brake;
  const left=keys['a']||keys['arrowleft']||touch.left,right=keys['d']||keys['arrowright']||touch.right;

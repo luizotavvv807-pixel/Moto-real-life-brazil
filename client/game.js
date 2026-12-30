@@ -1070,8 +1070,11 @@ function update(dt,now){
   policeCooldown=Math.max(0,policeCooldown-dt);
   const policeDistance=policeCar.position.distanceTo(focusPos);
   const nearPolice=policeDistance<105;
-  if(!policeChasing&&nearPolice&&speed>18&&policeCooldown<=0){
-   policeChasing=true;policeCooldown=14;save.heat=Math.min(5,save.heat+1);say('VIATURA: excesso de velocidade! A polícia iniciou uma perseguição fictícia.');
+  const inCommunity=Math.abs(focusPos.x-1510)<190&&Math.abs(focusPos.z+520)<190;
+  if(!policeChasing&&(nearPolice||inCommunity)&&speed>18&&policeCooldown<=0){
+   if(inCommunity&&!nearPolice)policeCar.position.set(1325,0,-520);
+   policeChasing=true;policeCooldown=14;save.heat=Math.min(5,save.heat+1);
+   say(inCommunity?'VIATURA: chamado recebido na comunidade. Perseguição fictícia iniciada.':'VIATURA: excesso de velocidade! A polícia iniciou uma perseguição fictícia.');
   }
   if(checkpointActive&&Math.abs(focusPos.z+90)<16&&Math.abs(focusPos.x)<8&&speed>14&&!policeChasing){
    policeChasing=true;policeCooldown=14;save.heat=Math.min(5,save.heat+1);say('BLITZ: você passou em alta velocidade. Viatura iniciou a perseguição!');

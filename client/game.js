@@ -403,7 +403,7 @@ const externalVehicleAssets={
  'Scooter 150':'modern-commuter-scooter','Big Trail 800':'adventure-touring-motorcycle',
  'Naked 300':'naked-street-motorcycle','Drag 900':'red-sport-bike-motorcycle',
  'Hatch esportivo':'blue-hatchback-car','Sedã turbo':'silver-sedan-car','Picape 4x4':'blue-pickup-truck',
- 'Skyline R34 (inspirado)':'red-sports-car','Cupê clássico':'supercar'
+ 'Cupê clássico':'1960s-fastback-coupe'
 };
 vehicleCatalog.forEach(v=>{v.asset=externalVehicleAssets[v.name]||null});
 const owned=new Set(save.owned||['Street 160']);

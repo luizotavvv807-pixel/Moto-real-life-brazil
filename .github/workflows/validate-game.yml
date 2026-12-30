@@ -23,3 +23,6 @@ jobs:
       - name: Check required HUD elements
         run: |
           node -e "const fs=require('fs');const h=fs.readFileSync('client/index.html','utf8');for(const id of ['wheelieBtn','weatherBtn','timeBtn','miniMap'])if(!h.includes('id=\"'+id+'\"'))throw Error('Missing HUD element: '+id);console.log('HUD elements OK')"
+
+      - name: Validate unique motorcycle models
+        run: node scripts/validate-motorcycle-catalog.js

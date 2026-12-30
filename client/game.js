@@ -503,8 +503,8 @@ function connect(url,name){
 
 // Career, economy and arcade activities. Progress is saved locally on this device.
 const SAVE_KEY='motoRealLifeBrazilSaveV2';
-let save={money:500,rep:0,jobs:0,upgrade:0,heat:0,mission:null,fuel:100,engine:1,vehicle:'Street 160',jacket:0,helmet:0,gearMode:'MANUAL',compactHud:false,policeEnabled:true,properties:[]};
-try{save={...save,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}}catch{}
+let save={money:500,dirtyMoney:0,bankHistory:[],rep:0,jobs:0,upgrade:0,heat:0,mission:null,fuel:100,engine:1,vehicle:'Street 160',jacket:0,helmet:0,gearMode:'MANUAL',compactHud:false,policeEnabled:true,properties:[]};
+try{save={...save,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}}catch{}\nsave.dirtyMoney=Math.max(0,Number(save.dirtyMoney)||0);if(!Array.isArray(save.bankHistory))save.bankHistory=[];
 // Catálogo com um modelo 3D exclusivo por moto. Não reutilizar o mesmo GLB em motos diferentes.
 const vehicleCatalog=[
  {name:'Street 160',type:'moto',color:0xc92c32,max:115,price:0,style:'cg',asset:'red-commuter-motorcycle'},
@@ -591,6 +591,18 @@ document.getElementById('faceBtn').onclick=()=>{const skins=[0xb98261,0x8e5b3f,0
 document.getElementById('raceBtn').onclick=()=>{if(raceTarget){say('Corrida já iniciada.');return}const racePoints=[[0,-260],[360,470],[-625,-410],[-430,760],[545,330],[470,-150]];const rp=racePoints[Math.floor(Math.random()*racePoints.length)];raceTarget=new THREE.Vector3(rp[0],0,rp[1]);raceTimer=120;const m=new THREE.Mesh(new THREE.TorusGeometry(7,.5,6,16),new THREE.MeshBasicMaterial({color:0xffd43b}));m.rotation.x=Math.PI/2;m.position.copy(raceTarget);scene.add(m);raceTarget.marker=m;say('CORRIDA: alcance o arco dourado em 120 segundos. Recompensa R$ 250.')};
 
 const toast=document.getElementById('missionToast');
+function bankFormat(v){return 'R$ '+Math.max(0,Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function addBankHistory(label,amount,type){save.bankHistory.unshift({label,amount,type,date:new Date().toLocaleString('pt-BR')});save.bankHistory=save.bankHistory.slice(0,20)}
+function refreshBank(){
+ const clean=document.getElementById('cleanBalance'),dirty=document.getElementById('dirtyBalance'),total=document.getElementById('totalBalance'),history=document.getElementById('bankHistory');
+ if(clean)clean.textContent=bankFormat(save.money);if(dirty)dirty.textContent=bankFormat(save.dirtyMoney);if(total)total.textContent=bankFormat(save.money+save.dirtyMoney);
+ if(history){history.innerHTML='';if(!save.bankHistory.length){history.innerHTML='<p class="tiny">Nenhuma movimentação ainda.</p>'}else for(const item of save.bankHistory){const row=document.createElement('div');row.className='bankHistoryItem';const left=document.createElement('span');left.innerHTML='<b>'+String(item.label).replace(/[<>]/g,'')+'</b><small>'+String(item.date||'')+'</small>';const right=document.createElement('b');right.className=item.type==='out'?'negative':'positive';right.textContent=(item.type==='out'?'-':'+')+bankFormat(item.amount);row.append(left,right);history.append(row)}}
+}
+function openBank(){refreshBank();document.getElementById('bankScreen').classList.remove('hidden')}
+function closeBank(){document.getElementById('bankScreen').classList.add('hidden')}
+document.getElementById('phoneBtn').onclick=openBank;document.getElementById('closeBank').onclick=closeBank;document.getElementById('closeBankBottom').onclick=closeBank;
+document.getElementById('regularizeMoney').onclick=()=>{if(save.dirtyMoney<=0){document.getElementById('bankNotice').textContent='Você não tem dinheiro sujo para regularizar.';return}const amount=save.dirtyMoney;save.dirtyMoney=0;save.money+=amount;addBankHistory('Regularização fictícia',amount,'in');persist();document.getElementById('bankNotice').textContent='Dinheiro regularizado e transferido para o saldo limpo.';refreshBank()};
+
 function persist(){
  save.owned=[...owned];save.properties=[...propertyOwned];
  if(bike?.position)save.position={x:bike.position.x,z:bike.position.z,rotation:bike.rotation.y};
@@ -601,14 +613,14 @@ function persist(){
  if(typeof queueCloudSave==='function')queueCloudSave();
 }
 addEventListener('pagehide',()=>{try{persist()}catch{}});
-function refreshCareer(){document.getElementById('money').textContent=save.money.toLocaleString('pt-BR');document.getElementById('careerMoney').textContent='R$ '+save.money.toLocaleString('pt-BR');document.getElementById('careerRep').textContent=save.rep;document.getElementById('careerJobs').textContent=save.jobs;document.getElementById('careerBike').textContent=save.upgrade?'Preparada +'+save.upgrade:'Padrão'}
+function refreshCareer(){const cm=document.getElementById('careerMoney');if(cm)cm.textContent='Consulte no celular';document.getElementById('careerRep').textContent=save.rep;document.getElementById('careerJobs').textContent=save.jobs;document.getElementById('careerBike').textContent=save.upgrade?'Preparada +'+save.upgrade:'Padrão';if(typeof refreshBank==='function')refreshBank()}
 function say(t){toast.textContent=t;toast.style.display='block'}
 function startDelivery(){if(missionTarget){say('Você já tem uma entrega ativa. Siga até o marcador azul.');return}const points=[[-95,-170],[105,-230],[180,145],[-210,260],[40,315],[-748,170],[545,330],[-430,760],[470,590],[-690,-365],[-760,-330],[600,365]];const pt=points[Math.floor(Math.random()*points.length)];missionTarget=new THREE.Vector3(pt[0],0,pt[1]);missionTimer=180;const marker=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,.25,20),new THREE.MeshBasicMaterial({color:0x28c9ff}));marker.position.set(pt[0],.25,pt[1]);scene.add(marker);missionTarget.marker=marker;say('ENTREGA ACEITA: alcance o círculo azul em até 3 minutos. Recompensa: R$ 180.')}
 document.getElementById('jobBtn').onclick=startDelivery;document.getElementById('careerJob').onclick=startDelivery;
 document.getElementById('buyUpgrade').onclick=()=>{if(save.upgrade){say('Sua melhoria já foi comprada.');return}if(save.money<350){say('Saldo insuficiente: faltam R$ 350.');return}save.money-=350;save.upgrade=1;save.rep+=2;persist();say('Melhoria instalada! Aceleração aumentada.')};
 // Fictional, button-triggered arcade events; no real-world methods or instructions.
 document.getElementById('stealBtn').onclick=()=>{if(save.mission==='evento'){say('O evento de moto já está ativo. Vá ao marcador amarelo.');return}save.heat=Math.min(5,save.heat+2);save.mission='evento';if(!eventMarker){eventMarker=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,.35,20),new THREE.MeshBasicMaterial({color:0xffc52e}));eventMarker.position.set(30,.3,40);scene.add(eventMarker)}say('EVENTO ARCADE: vá ao marcador amarelo e conclua o desafio fictício.');persist()};
-document.getElementById('chopBtn').onclick=()=>{if(save.mission!=='evento'){say('Primeiro inicie o evento PEGAR MOTO.');return}if(Math.abs(bike.position.x-30)<35&&Math.abs(bike.position.z-40)<45){if(eventMarker){scene.remove(eventMarker);eventMarker=null}const reward=260;save.money+=reward;save.rep+=1;save.jobs+=1;save.heat=Math.max(0,save.heat-1);save.mission=null;persist();say('Evento concluído! Recompensa fictícia: R$ 260.')}else say('Ponto de desmanche fictício: aproxime-se da área marcada perto do bairro industrial.');};
+document.getElementById('chopBtn').onclick=()=>{if(save.mission!=='evento'){say('Primeiro inicie o evento PEGAR MOTO.');return}if(Math.abs(bike.position.x-30)<35&&Math.abs(bike.position.z-40)<45){if(eventMarker){scene.remove(eventMarker);eventMarker=null}const reward=260;save.dirtyMoney+=reward;addBankHistory('Recompensa de evento',reward,'dirty');save.rep+=1;save.jobs+=1;save.heat=Math.max(0,save.heat-1);save.mission=null;persist();say('Evento concluído! Recompensa fictícia: R$ 260.')}else say('Ponto de desmanche fictício: aproxime-se da área marcada perto do bairro industrial.');};
 document.getElementById('checkpointBtn').onclick=()=>{
  if(!save.policeEnabled){say('Ative o sistema de viaturas nas configurações para usar a blitz.');return;}
  checkpointActive=!checkpointActive;

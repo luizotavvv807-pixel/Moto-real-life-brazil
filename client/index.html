@@ -61,6 +61,40 @@
  #gameActions{max-width:52vw}
 }
 
+
+/* HUD refresh: neon blue + graphite, inspired by modern motorcycle simulators */
+#pause{border-color:#35bfff;color:#eaf8ff;background:rgba(5,16,27,.82);box-shadow:0 0 0 2px #35bfff22,0 4px 18px #0009}
+#speed{border:1px solid #38bfff99;background:linear-gradient(145deg,#081725eF,#101d2beF);box-shadow:0 0 18px #159de733,0 5px 16px #0009}
+#speed small{color:#79d9ff}
+#wallet{top:69px;border-color:#38bfff88;color:#d8f4ff;background:rgba(5,16,27,.88)}
+#miniMap{display:block;top:69px;left:14px;right:auto;width:122px;height:122px;border-radius:50%;border:2px solid #39bfff;background:#071522;box-shadow:0 0 0 3px #071522aa,0 0 18px #159de744;overflow:hidden}
+#miniMap:not(.mapVisible){display:block}
+#gearBox{border-color:#38bfff88;background:rgba(5,16,27,.9);color:#d9f5ff}
+#gearBox span{color:#61ceff}
+#gpsNav{border-color:#38bfff66;background:rgba(5,16,27,.86)}
+#gpsNav.gpsActive{color:#75ddff;border-color:#38bfff}
+#missionToast{border-color:#38bfff55;background:rgba(5,16,27,.9)}
+.ctrl{border:1.5px solid #c4eaff99;background:rgba(5,16,27,.72);box-shadow:0 4px 15px #0009, inset 0 0 12px #38bfff12}
+.ctrl:active{background:#087fbd}
+#gas{border:2px solid #39c98b;background:rgba(8,67,53,.86);box-shadow:0 0 16px #20c98733}
+#brake{border:2px solid #ff7777;background:rgba(83,25,31,.86)}
+#gameActions{border-color:#38bfff55;background:rgba(5,16,27,.88);box-shadow:0 5px 18px #0009}
+#gameActions button{border-color:#8adfff66;background:#102638;color:#e8f8ff}
+#gameActions button[data-extra]{background:#153c58}
+#modeBtn{background:#087fbd!important}
+#interactBtn{background:#43366b!important}
+#shiftControls button{border-color:#8adfff77;background:rgba(5,16,27,.9);color:#e8f8ff}
+#hudEdit button{border-color:#38bfff88;background:rgba(5,16,27,.9);color:#e8f8ff}
+#extras .small{border-color:#8adfff77}
+@media(max-width:600px){
+ #miniMap{width:104px;height:104px;top:64px;left:10px}
+ #speed{right:10px;top:10px;font-size:29px}
+ #wallet{right:10px;top:64px}
+ #pause{left:10px;top:10px}
+ #gearBox{right:10px;bottom:108px}
+ #gameActions{max-width:54vw;bottom:82px}
+}
+
 </style><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head><body>
 <canvas id="game"></canvas><div id="rotate"><div><span>↻</span>GIRE O CELULAR PARA JOGAR<br><small style="font-size:12px;color:#9db2c5">Este jogo foi feito para a tela deitada.</small></div></div>
 <div id="hud"><div id="brand">MOTO REAL LIFE <span style="color:#55c6ff">BRAZIL</span></div><div id="status">Mundo carregado • Offline</div><div id="hint">WASD / SETAS • PILOTE LIVREMENTE</div><div id="gpsNav">GPS • Sem destino ativo</div><div id="speed">0 <small>KM/H</small></div><div id="wallet">R$ <span id="money">500</span></div><canvas id="miniMap" width="300" height="300" aria-label="Minimapa"></canvas><div id="gearBox">MARCHA <span id="gear">1</span> · <span id="rpm">1.200</span> RPM · <span id="fuel">100</span>%</div><div id="missionToast">Explore o mapa e escolha uma atividade.</div><button id="pause">Ⅱ</button><div id="extras"><button class="ctrl small" id="camera">CÂMERA</button><button class="ctrl small" id="quality">QUALIDADE</button></div><div id="hudEdit"><button id="editHud">EDITAR HUD</button></div><div id="shiftControls"><button id="gearDown">− M</button><button id="clutch">EMBREAGEM</button><button id="gearUp">M +</button></div><div id="controls"><div class="pad"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div><div class="pad" id="rightpad"><button class="ctrl" data-key="brake" id="brake">FREIO</button><button class="ctrl" data-key="gas" id="gas">ACELERAR</button></div></div><div id="gameActions"><button id="jobBtn">TRABALHO</button><button id="raceBtn">CORRIDA</button><button id="fuelBtn">POSTO</button><button id="stealBtn">PEGAR MOTO</button><button id="chopBtn">DESMANCHE</button><button id="checkpointBtn">BLITZ</button><button id="mapBtn">MAPA</button><button id="wheelieBtn" data-extra>GRAU</button><button id="weatherBtn" data-extra>CLIMA</button><button id="timeBtn" data-extra>DIA</button><button id="modeBtn">DESCER</button><button id="interactBtn">INTERAGIR</button><button id="jumpBtn">PULAR</button><button id="sprintBtn">CORRER</button><button id="crouchBtn">AGACHAR</button></div></div>

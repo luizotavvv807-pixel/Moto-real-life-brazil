@@ -15,7 +15,7 @@
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||'Não foi possível concluir. Tente novamente.');
    if(!data.token||!data.user)throw new Error('O servidor retornou uma resposta incompleta.');
-   sessionStorage.setItem('mrlAuthToken',data.token);
+   localStorage.setItem('mrlAuthToken',data.token);
    window.dispatchEvent(new CustomEvent('mvr-authenticated',{detail:{token:data.token,user:data.user}}));
    const label=$('signedInAs');if(label)label.textContent='Conectado: '+data.user.name+' · '+data.user.email+' · '+(data.user.role==='admin'?'ADMINISTRADOR':'JOGADOR');
    $('authScreen')?.classList.add('hidden');$('mainMenu')?.classList.remove('hidden');status('Acesso confirmado!');

@@ -91,6 +91,7 @@ for(const z of [-340,-220,-100,20,140,260,380])for(let side of [-1,1]){
 }
 // Curbs, road lamps and trees
 const windTrees=[];
+let windWaveFrame=0;
 for(let z=-2280;z<2300;z+=64){
  for(let s of [-1,1]){
   box(scene,s*12,.12,z,.18,5,.18,dark);box(scene,s*12,2.6,z,.12,.12,.12,chrome);
@@ -223,7 +224,7 @@ const beach=new THREE.Mesh(new THREE.PlaneGeometry(105,1080),sandMat);beach.rota
 const shoreFoam=new THREE.Mesh(new THREE.PlaneGeometry(7,1080),foamMat);shoreFoam.rotation.x=-Math.PI/2;shoreFoam.position.set(-838,.025,40);scene.add(shoreFoam);
 // Avenida de acesso à orla e calçadão.
 box(scene,-625,-.07,-40,12,.13,760,asphalt);box(scene,-615,-.005,-40,2,.08,760,sidewalk);box(scene,-842,.035,40,5,.12,1080,mat(0xb7ad96));
-function palmTree(x,z,scale=1){const g=new THREE.Group();scene.add(g);cylinder(g,0,2.5*scale,0,.22*scale,.34*scale,5*scale,mat(0x765235));for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const leaf=new THREE.Mesh(new THREE.ConeGeometry(.48*scale,4.2*scale,5),mat(0x28734a));leaf.position.set(Math.cos(a)*1.35*scale,5.1*scale,Math.sin(a)*1.35*scale);leaf.rotation.z=-Math.cos(a)*.75;leaf.rotation.x=Math.sin(a)*.75;g.add(leaf)}g.position.set(x,0,z);windTrees.push({object:g,phase:x*.03+z*.05,amp:.035/Math.max(.7,scale)});}
+function palmTree(x,z,scale=1){const g=new THREE.Group();scene.add(g);cylinder(g,0,2.5*scale,0,.22*scale,.34*scale,5*scale,mat(0x765235));const crown=new THREE.Group();crown.position.y=5.1*scale;g.add(crown);for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const leaf=new THREE.Mesh(new THREE.ConeGeometry(.48*scale,4.2*scale,5),mat(0x28734a));leaf.position.set(Math.cos(a)*1.35*scale,0,Math.sin(a)*1.35*scale);leaf.rotation.z=-Math.cos(a)*.75;leaf.rotation.x=Math.sin(a)*.75;crown.add(leaf)}g.position.set(x,0,z);windTrees.push({object:crown,phase:x*.03+z*.05,amp:.075/Math.max(.7,scale)});}
 for(let z=-470;z<=550;z+=38){palmTree(-805,z,.8+(Math.abs(z)%3)*.08);if(z%76===0)palmTree(-760,z+14,.7)}
 // Quiosques de praia com cobertura, balcão e mesas.
 function beachKiosk(x,z,color){const g=new THREE.Group();scene.add(g);box(g,0,1.45,0,8,2.9,6,mat(0xe8d9b9));box(g,0,3.15,0,9,.35,7,mat(color));box(g,0,1.2,3.08,5.5,1.1,.16,mat(0x765235));for(const sx of [-3.4,3.4])for(const sz of [-2.3,2.3])cylinder(g,sx,1.5,sz,.11,.11,3,mat(0x765235));g.position.set(x,0,z);buildingColliders.push({x,z,w:9,d:7});}
@@ -488,8 +489,9 @@ document.getElementById('timeBtn').onclick=cycleWorldTime;document.getElementByI
 function updateEnvironment(dt){
  const windTime=performance.now()*.00045;const windStrength=weatherMode==='rain'?1.65:1;
  for(const tree of windTrees){const sway=Math.sin(windTime+tree.phase)*tree.amp*windStrength;tree.object.rotation.z=THREE.MathUtils.damp(tree.object.rotation.z,sway,3.5,dt);tree.object.rotation.x=THREE.MathUtils.damp(tree.object.rotation.x,Math.cos(windTime*.8+tree.phase)*tree.amp*.45*windStrength,3.5,dt);}
- const wave=seaGeometry.attributes.position;for(let i=0;i<wave.count;i++){const x=seaBase[i*3],y=seaBase[i*3+1];wave.array[i*3+2]=Math.sin(x*.035+windTime*2.2)*.42+Math.cos(y*.022-windTime*1.55)*.28+Math.sin((x+y)*.012+windTime)*.18;}wave.needsUpdate=true;seaGeometry.computeVertexNormals();
+ const wave=seaGeometry.attributes.position;for(let i=0;i<wave.count;i++){const x=seaBase[i*3],y=seaBase[i*3+1];wave.array[i*3+2]=Math.sin(x*.035+windTime*2.2)*.42+Math.cos(y*.022-windTime*1.55)*.28+Math.sin((x+y)*.012+windTime)*.18;}wave.needsUpdate=true;
  shoreFoam.position.x=-838+Math.sin(windTime*1.4)*1.25;shoreFoam.position.z=40+Math.sin(windTime*.7)*3;
+ if(++windWaveFrame%2===0)seaGeometry.computeVertexNormals();
  const target=worldTimeMode===0?skyDay:worldTimeMode===1?skySunset:skyNight;
  scene.background.lerp(target,Math.min(1,dt*.35));scene.fog.color.lerp(target,Math.min(1,dt*.35));
  const light=worldTimeMode===0?2.2:worldTimeMode===1?1.15:.32;sun.intensity=THREE.MathUtils.damp(sun.intensity,light,1.8,dt);

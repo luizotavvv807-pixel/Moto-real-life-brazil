@@ -371,8 +371,8 @@ for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*90;rainPositi
 const rainGeometry=new THREE.BufferGeometry();rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
 const rainMaterial=new THREE.PointsMaterial({color:0xb8d9f0,size:isMobile?.075:.11,transparent:true,opacity:.62});
 const rainPoints=new THREE.Points(rainGeometry,rainMaterial);rainPoints.visible=false;scene.add(rainPoints);
-function cycleWorldTime(){worldTimeMode=(worldTimeMode+1)%3;const names=['DIA','PÔR DO SOL','NOITE'];document.getElementById('timeBtn').textContent=names[worldTimeMode];say('Horário alterado: '+names[worldTimeMode]+'.');}
-function toggleWeather(){weatherMode=weatherMode==='clear'?'rain':'clear';rainPoints.visible=weatherMode==='rain';document.getElementById('weatherBtn').textContent=weatherMode==='rain'?'CHUVA ON':'CLIMA';say(weatherMode==='rain'?'Começou a chover.':'A chuva parou.');}
+function cycleWorldTime(){worldTimeMode=(worldTimeMode+1)%3;const names=['DIA','PÔR DO SOL','NOITE'];document.getElementById('timeBtn').textContent=names[worldTimeMode];persist();say('Horário alterado: '+names[worldTimeMode]+'.');}
+function toggleWeather(){weatherMode=weatherMode==='clear'?'rain':'clear';rainPoints.visible=weatherMode==='rain';document.getElementById('weatherBtn').textContent=weatherMode==='rain'?'CHUVA ON':'CLIMA';persist();say(weatherMode==='rain'?'Começou a chover.':'A chuva parou.');}
 document.getElementById('timeBtn').onclick=cycleWorldTime;document.getElementById('weatherBtn').onclick=toggleWeather;
 function updateEnvironment(dt){
  const target=worldTimeMode===0?skyDay:worldTimeMode===1?skySunset:skyNight;
@@ -491,10 +491,12 @@ const toast=document.getElementById('missionToast');
 function persist(){
  save.owned=[...owned];save.properties=[...propertyOwned];
  if(bike?.position)save.position={x:bike.position.x,z:bike.position.z,rotation:bike.rotation.y};
+ save.worldTime=worldTimeMode;save.weather=weatherMode;
  save.version=3;
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(err){console.warn('Não foi possível salvar o progresso local:',err);}
  refreshCareer();
 }
+addEventListener('pagehide',()=>{try{persist()}catch{}});
 function refreshCareer(){document.getElementById('money').textContent=save.money.toLocaleString('pt-BR');document.getElementById('careerMoney').textContent='R$ '+save.money.toLocaleString('pt-BR');document.getElementById('careerRep').textContent=save.rep;document.getElementById('careerJobs').textContent=save.jobs;document.getElementById('careerBike').textContent=save.upgrade?'Preparada +'+save.upgrade:'Padrão'}
 function say(t){toast.textContent=t;toast.style.display='block'}
 function startDelivery(){if(missionTarget){say('Você já tem uma entrega ativa. Siga até o marcador azul.');return}const points=[[-95,-170],[105,-230],[180,145],[-210,260],[40,315],[-748,170],[545,330],[-430,760],[470,590],[-690,-365],[-760,-330],[600,365]];const pt=points[Math.floor(Math.random()*points.length)];missionTarget=new THREE.Vector3(pt[0],0,pt[1]);missionTimer=180;const marker=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,.25,20),new THREE.MeshBasicMaterial({color:0x28c9ff}));marker.position.set(pt[0],.25,pt[1]);scene.add(marker);missionTarget.marker=marker;say('ENTREGA ACEITA: alcance o círculo azul em até 3 minutos. Recompensa: R$ 180.')}
@@ -566,6 +568,9 @@ if(initialVehicle){
  }
  swapVehicle(initialVehicle.name);
 }
+if(Number.isInteger(save.worldTime))worldTimeMode=THREE.MathUtils.clamp(save.worldTime,0,2);
+if(save.weather==='rain'){weatherMode='rain';rainPoints.visible=true;document.getElementById('weatherBtn').textContent='CHUVA ON';}
+document.getElementById('timeBtn').textContent=['DIA','PÔR DO SOL','NOITE'][worldTimeMode];
 applyRiderStyle();{const skins=[0xb98261,0x8e5b3f,0xdeb18a,0x70452f],hairColors=[0x211b18,0x49301f,0x171717,0x765338];playerCharacter.userData.skin.color.setHex(skins[(save.skin||0)%4]);playerCharacter.userData.hair.color.setHex(hairColors[(save.hair||0)%4]);}document.getElementById('transmissionBtn').textContent=save.gearMode;document.getElementById('hud').classList.toggle('compact',!!save.compactHud);document.getElementById('editHud').textContent=save.compactHud?'HUD NORMAL':'EDITAR HUD';updateVehicleUI();updateModeUI();if(save.vehicle&&save.vehicle!=='Street 160'&&owned.has(save.vehicle))swapVehicle(save.vehicle);
 let autosaveElapsed=0,gpsTick=0;
 function updateGpsDisplay(){

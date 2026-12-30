@@ -991,7 +991,21 @@ async function authRequest(path,body){const headers={'Content-Type':'application
 async function loginOrRegister(mode){const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;const name=document.getElementById('authName').value.trim();if(mode==='register'&&name.length<3){setAuthMessage('Escolha um nick com pelo menos 3 caracteres.');return}if(!email||!password){setAuthMessage('Preencha e-mail e senha.');return}setAuthMessage('Conectando ao servidor...');try{const data=await authRequest(mode==='register'?'/api/register':'/api/login',{email,password,name});authToken=data.token;authUser=data.user;sessionStorage.setItem('mrlAuthToken',authToken);const base=apiBase();if(base){const wsUrl=base.replace(/^https:/,'wss:').replace(/^http:/,'ws:');document.getElementById('serverUrl').value=wsUrl;document.getElementById('serverUrl2').value=wsUrl;}setAuthMessage('Conta conectada.');await loadCloudSave();applySignedIn(authUser)}catch(e){setAuthMessage(e.message)}}
 document.getElementById('loginBtn').onclick=()=>loginOrRegister('login');document.getElementById('registerBtn').onclick=()=>loginOrRegister('register');
 document.getElementById('logoutBtn')?.addEventListener('click',()=>{cloudSaveReady=false;clearTimeout(cloudSaveTimer);authToken='';authUser=null;sessionStorage.removeItem('mrlAuthToken');if(ws){ws.close();ws=null}showScreen('authScreen');setAuthMessage('Você saiu da conta.')});
-(async()=>{authToken='';authUser=null;sessionStorage.removeItem('mrlAuthToken');showScreen('authScreen')})();
+(async()=>{
+ showScreen('authScreen');
+ if(!authToken)return;
+ try{
+  const response=await fetch(apiBase()+'/api/me',{headers:{Authorization:'Bearer '+authToken}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.user)throw new Error(data.error||'Sessão inválida.');
+  authUser=data.user;
+  await loadCloudSave();
+  applySignedIn(authUser);
+ }catch(error){
+  authToken='';authUser=null;sessionStorage.removeItem('mrlAuthToken');
+  showScreen('authScreen');setAuthMessage('Entre novamente para continuar.');
+ }
+})();
 refreshCareer();renderVehicleList();renderProperties();
 const initialVehicle=vehicleCatalog.find(v=>v.name===(save.vehicle||'Street 160'))||vehicleCatalog.find(v=>v.name==='Street 160');
 if(initialVehicle){

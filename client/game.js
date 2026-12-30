@@ -303,6 +303,29 @@ for(let z=-380;z<410;z+=55)for(let s of [-1,1]){
   cable.position.set(cx,8.15,z+2);cable.rotation.z=Math.PI/2;scene.add(cable);
  }
 }
+ // Placas comerciais legíveis e luzes locais para dar identidade noturna às vielas.
+ const shopNames=['MERCADO','LANCHONETE','BARBEARIA','PADARIA','OFICINA','MERCEARIA','BOTECO','BAZAR'];
+ const shopColors=['#244e65','#8a3f32','#3c654d','#8b6b35'];
+ for(let k=0;k<shopNames.length;k++){
+  const row=(k*3)%rows,col=(k*2+1)%cols;
+  const x=cx-(cols*block)/2+col*block+block/2;
+  const z=cz-(rows*block)/2+row*block+block/2;
+  const w=25+((row*3+col*5)%5)*2.1,d=24+((row*7+col*2)%4)*2.2,h=7+((row*11+col*13)%8)*1.15;
+  const board=box(scene,x,Math.min(h-1,4.8),z+d/2+.48,5.8,.92,.16,mat(0x20282c,.72,.08));
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+  const ctx=canvas.getContext('2d');ctx.fillStyle=shopColors[k%shopColors.length];ctx.fillRect(0,0,512,128);
+  ctx.fillStyle='#f3e9d4';ctx.font='bold 58px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(shopNames[k],256,65);
+  const signTex=new THREE.CanvasTexture(canvas);signTex.colorSpace=THREE.SRGBColorSpace;
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(5.45,.66),new THREE.MeshBasicMaterial({map:signTex}));
+  face.position.set(x,board.position.y,z+d/2+.575);scene.add(face);
+ }
+ for(let row=0;row<rows;row+=2)for(let col=0;col<cols;col+=2){
+  const x=cx-(cols*block)/2+col*block+block/2;
+  const z=cz-(rows*block)/2+row*block+block/2;
+  const lamp=new THREE.PointLight(0xffc98a,1.15,24,2);
+  lamp.position.set(x,5.8,z);scene.add(lamp);
+ }
+
 }
 
 // Hills in distance

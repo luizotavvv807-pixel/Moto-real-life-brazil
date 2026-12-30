@@ -684,7 +684,7 @@ document.querySelector('#quality').onclick=setQuality;document.querySelector('#m
 function setCamera(){camMode=(camMode+1)%3;document.querySelector('#menuCamera').textContent=['LONGE','PERTO','CINEMÁTICA'][camMode];try{localStorage.setItem('mrlCamera',String(camMode))}catch{}}
 try{quality=THREE.MathUtils.clamp(Number(localStorage.getItem('mrlQuality')||1),0,2);camMode=THREE.MathUtils.clamp(Number(localStorage.getItem('mrlCamera')||0),0,2);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?[.65,.8,1][quality]:[.8,1,1.25][quality]));}catch{}
 document.querySelector('#camera').onclick=setCamera;document.querySelector('#menuCamera').onclick=setCamera;
-const screens=['authScreen','mainMenu','garage','settings','pauseMenu','onlineMenu','career','properties'];function showScreen(id){screens.forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));}
+const screens=['authScreen','loadingScreen','mainMenu','garage','settings','pauseMenu','onlineMenu','career','properties'];function showScreen(id){screens.forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));}
 let audioCtx=null,engineOsc=null,engineGain=null,engineFilter=null;
 
 // Dynamic world clock and weather. Visual effects are intentionally lightweight for mobile.
@@ -714,7 +714,23 @@ function updateEnvironment(dt){
 function startEngineAudio(){try{if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=380;engineGain=audioCtx.createGain();engineGain.gain.value=0;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start()}if(audioCtx.state==='suspended')audioCtx.resume()}catch{}}
 function updateEngineAudio(){if(!audioCtx||!engineOsc)return;const active=playing&&playerMode==='bike';const throttle=keys['w']||keys['arrowup']||touch.gas;const freq=active?48+speed*7.2+(throttle?28:0):38;engineOsc.frequency.setTargetAtTime(freq,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(active?Math.min(.045,.012+speed*.00055+(throttle?.012:0)):0,audioCtx.currentTime,.12)}
 function enterGame(){playing=true;startEngineAudio();showScreen('mainMenu');document.getElementById('mainMenu').classList.add('hidden');document.getElementById('pauseMenu').classList.add('hidden');}
-document.getElementById('start').onclick=()=>{const url=document.getElementById('serverUrl').value.trim();enterGame();if(authToken){connect(url,authUser?.name||'Piloto')}else{say('Modo offline iniciado. Crie uma conta depois para salvar na nuvem.')}};
+document.getElementById('start').onclick=async()=>{
+ const url=document.getElementById('serverUrl').value.trim();
+ showScreen('loadingScreen');
+ const started=performance.now();
+ const fill=document.getElementById('loadingFill'),percent=document.getElementById('loadingPercent'),message=document.getElementById('loadingMessage');
+ let progress=8;
+ const ticker=setInterval(()=>{progress=Math.min(92,progress+Math.max(1,(92-progress)*.09));if(fill)fill.style.width=progress+'%';if(percent)percent.textContent=Math.floor(progress)+'%';},180);
+ const deadline=performance.now()+20000;
+ while(!window.__mvrGameReady&&performance.now()<deadline){await new Promise(r=>setTimeout(r,100));}
+ await new Promise(r=>setTimeout(r,Math.max(0,1200-(performance.now()-started))));
+ clearInterval(ticker);
+ if(!window.__mvrGameReady){showScreen('mainMenu');say('O jogo demorou para carregar. Tente novamente ou reduza a qualidade gráfica.');return;}
+ if(fill)fill.style.width='100%';if(percent)percent.textContent='100%';if(message)message.textContent='Tudo pronto. Boa pilotagem!';
+ await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+ enterGame();
+ if(authToken){connect(url,authUser?.name||'Piloto')}else{say('Modo offline iniciado. Crie uma conta depois para salvar na nuvem.')}
+};
 document.getElementById('openCareer')?.addEventListener('click',()=>{refreshCareer();showScreen('career')});document.getElementById('openProperties').onclick=()=>{renderProperties();showScreen('properties')};document.getElementById('openGarage').onclick=()=>showScreen('garage');document.getElementById('heroGarage')?.addEventListener('click',()=>showScreen('garage'));document.querySelectorAll('[data-menu-bike]').forEach(b=>b.onclick=()=>{showScreen('garage');const target=[...document.querySelectorAll('#vehiclePanel button')].find(x=>x.closest('.vehicleItem')?.textContent.includes(b.dataset.menuBike));if(target)target.click();else say('Abra a garagem para selecionar esta moto.');});document.getElementById('openSettings').onclick=()=>showScreen('settings');document.getElementById('onlineInfo')?.addEventListener('click',()=>showScreen('onlineMenu'));
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>showScreen('mainMenu'));
 document.querySelectorAll('[data-bike]').forEach(b=>b.onclick=()=>{const colors={red:0xc91e2b,blue:0x168bd2,black:0x17191d};bike.traverse(o=>{if(o.isMesh&&o.name==='bikePaint')o.material.color.setHex(colors[b.dataset.bike])});});
@@ -1128,5 +1144,5 @@ function update(dt,now){
  if(document.getElementById('miniMap')){environmentTick++;if(environmentTick%6===0)drawMiniMap();}
  if(ws&&ws.readyState===1&&now-lastNetSend>100){lastNetSend=now;ws.send(JSON.stringify({type:'move',x:focus.position.x,z:focus.position.z,rot:focus.rotation.y,mode:playerMode==='foot'?'foot':'bike'}));}
 }
-let prev=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.04);prev=now;update(dt,now);renderer.render(scene,camera)}requestAnimationFrame(loop);
+let prev=performance.now();let firstFrameReady=false;function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.04);prev=now;update(dt,now);renderer.render(scene,camera);if(!firstFrameReady){firstFrameReady=true;window.__mvrGameReady=true;}}requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});

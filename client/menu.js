@@ -4,6 +4,8 @@
   let launchInProgress = false;
 
   const show = id => {
+    // O menu principal foi desativado: login/cadastro é a única tela anterior ao jogo.
+    if (id === "mainMenu") id = "authScreen";
     for (const name of ids) {
       const screen = document.getElementById(name);
       if (!screen) continue;

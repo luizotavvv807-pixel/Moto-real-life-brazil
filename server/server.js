@@ -60,7 +60,7 @@ const MODEL_ASSETS = new Set([
  'blue-sport-bike-motorcycle','naked-street-motorcycle','adventure-touring-motorcycle',
  'cafe-racer-motorcycle','modern-commuter-scooter','orange-dirt-bike',
  'red-commuter-motorcycle','red-sport-bike-motorcycle','touring-motorcycle',
- 'blue-hatchback-car','silver-sedan-car','red-sports-car','supercar','blue-pickup-truck'
+ 'blue-hatchback-car','silver-sedan-car','red-sports-car','supercar','blue-pickup-truck','1960s-fastback-coupe'
 ]);
 const modelCacheDir = path.join(DATA_DIR, 'models');
 fs.mkdirSync(modelCacheDir, { recursive: true });

@@ -730,7 +730,7 @@ document.querySelector('#quality').onclick=setQuality;document.querySelector('#m
 function setCamera(){camMode=(camMode+1)%3;document.querySelector('#menuCamera').textContent=['LONGE','PERTO','CINEMÁTICA'][camMode];try{localStorage.setItem('mrlCamera',String(camMode))}catch{}}
 try{quality=THREE.MathUtils.clamp(Number(localStorage.getItem('mrlQuality')||1),0,2);camMode=THREE.MathUtils.clamp(Number(localStorage.getItem('mrlCamera')||0),0,2);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?[.65,.8,1][quality]:[.8,1,1.25][quality]));}catch{}
 document.querySelector('#camera').onclick=setCamera;document.querySelector('#menuCamera').onclick=setCamera;
-const screens=['authScreen','loadingScreen','mainMenu','garage','settings','pauseMenu','onlineMenu','career','properties'];function showScreen(id){screens.forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));}
+const screens=['authScreen','loadingScreen','mainMenu','garage','settings','pauseMenu','onlineMenu','career','properties'];function showScreen(id){document.body.classList.toggle('game-active',id===null);screens.forEach(x=>{const el=document.getElementById(x);if(el)el.classList.toggle('hidden',x!==id);});}
 let audioCtx=null,engineOsc=null,engineGain=null,engineFilter=null;
 
 // Dynamic world clock and weather. Visual effects are intentionally lightweight for mobile.
@@ -759,7 +759,7 @@ function updateEnvironment(dt){
 
 function startEngineAudio(){try{if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=380;engineGain=audioCtx.createGain();engineGain.gain.value=0;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start()}if(audioCtx.state==='suspended')audioCtx.resume()}catch{}}
 function updateEngineAudio(){if(!audioCtx||!engineOsc)return;const active=playing&&playerMode==='bike';const throttle=keys['w']||keys['arrowup']||touch.gas;const freq=active?48+speed*7.2+(throttle?28:0):38;engineOsc.frequency.setTargetAtTime(freq,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(active?Math.min(.045,.012+speed*.00055+(throttle?.012:0)):0,audioCtx.currentTime,.12)}
-function enterGame(){playing=true;startEngineAudio();showScreen('mainMenu');document.getElementById('mainMenu').classList.add('hidden');document.getElementById('pauseMenu').classList.add('hidden');}
+function enterGame(){playing=true;startEngineAudio();showScreen(null);}
 document.getElementById('start').onclick=async()=>{
  const url=document.getElementById('serverUrl').value.trim();
  showScreen('loadingScreen');
@@ -781,7 +781,7 @@ window.__mvrStartGame=document.getElementById('start').onclick;
 document.getElementById('openCareer')?.addEventListener('click',()=>{refreshCareer();showScreen('career')});document.getElementById('openProperties').onclick=()=>{renderProperties();showScreen('properties')};document.getElementById('openGarage').onclick=()=>showScreen('garage');document.getElementById('heroGarage')?.addEventListener('click',()=>showScreen('garage'));document.querySelectorAll('[data-menu-bike]').forEach(b=>b.onclick=()=>{showScreen('garage');const target=[...document.querySelectorAll('#vehiclePanel button')].find(x=>x.closest('.vehicleItem')?.textContent.includes(b.dataset.menuBike));if(target)target.click();else say('Abra a garagem para selecionar esta moto.');});document.getElementById('openSettings').onclick=()=>showScreen('settings');document.getElementById('onlineInfo')?.addEventListener('click',()=>showScreen('onlineMenu'));
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>showScreen('mainMenu'));
 document.querySelectorAll('[data-bike]').forEach(b=>b.onclick=()=>{const colors={red:0xc91e2b,blue:0x168bd2,black:0x17191d};bike.traverse(o=>{if(o.isMesh&&o.name==='bikePaint')o.material.color.setHex(colors[b.dataset.bike])});});
-document.getElementById('pause').onclick=()=>{if(playing){playing=false;showScreen('pauseMenu')}};document.getElementById('resume').onclick=()=>{playing=true;showScreen('mainMenu');document.getElementById('mainMenu').classList.add('hidden')};
+document.getElementById('pause').onclick=()=>{if(playing){playing=false;showScreen('pauseMenu')}};document.getElementById('resume').onclick=()=>{enterGame()};
 document.getElementById('pauseGarage').onclick=()=>showScreen('garage');document.getElementById('mainAgain').onclick=()=>{playing=false;showScreen('mainMenu')};
 document.getElementById('connectOnline').onclick=()=>{if(!authToken){showScreen('authScreen');return}const u=document.getElementById('serverUrl2').value.trim();document.getElementById('serverUrl').value=u;enterGame();connect(u,authUser?.name||'Piloto')};
 function orientation(){const portrait=innerHeight>innerWidth;document.getElementById('rotate').style.display=portrait?'flex':'none';if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}orientation();addEventListener('resize',orientation);

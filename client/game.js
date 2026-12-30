@@ -212,8 +212,6 @@ for(let z=-380;z<410;z+=55)for(let s of [-1,1]){
   const bench=box(scene,cx+183+(i%2)*3,.55,cz-100+Math.floor(i/2)*8,2.2,.16,.55,mat(0x765235));
   bench.rotation.y=(i%2)*Math.PI/2;
  }
-}
-
 
 // FAVELA_DETAIL_PASS_20261230 — acabamento de fachadas e vielas
 {
@@ -305,6 +303,8 @@ for(let z=-380;z<410;z+=55)for(let s of [-1,1]){
   cable.position.set(cx,8.15,z+2);cable.rotation.z=Math.PI/2;scene.add(cable);
  }
 }
+}
+
 // Hills in distance
 for(let i=0;i<38;i++){let a=i/38*Math.PI*2;let r=330+Math.random()*90;let hill=new THREE.Mesh(new THREE.ConeGeometry(35+Math.random()*35,50+Math.random()*55,7),mat(0x55764d));hill.position.set(Math.cos(a)*r,12,Math.sin(a)*r);hill.scale.z=1.4;scene.add(hill)}
 // Pontos de interesse leves: oficina, posto, mercado e praça.

@@ -442,7 +442,7 @@ function attachExternalVehicleModel(target,asset,type='moto'){
 }
 let bike=makeBike();scene.add(bike);bike.position.set(0,0,8);bike.userData.name='Street 160';let personalBike=bike;
 const npcMotorcycles=[];let stolenMotorcycle=null;
-function createNpcMotorcycles(){const spots=[[18,-24],[-17,-72],[25,-132],[-24,-190]];spots.forEach((p,i)=>{const obj=makeBike([0x236fa8,0xc52b31,0x25282d,0x8b8f93][i],'street');obj.position.set(p[0],0,p[1]);obj.rotation.y=i%2?Math.PI:0;obj.userData.type='moto';obj.userData.name=['CG 160 do morador','Fazer do morador','Moto preta do morador','Moto urbana do morador'][i];obj.userData.npcCruise=true;obj.userData.npcBaseZ=p[1];obj.userData.npcPhase=i*1.7;obj.userData.npcSpeed=.65+i*.12;scene.add(obj);npcMotorcycles.push(obj)})}
+function createNpcMotorcycles(){const spots=[[18,-24],[-17,-72],[25,-132],[-24,-190]];spots.forEach((p,i)=>{const obj=makeBike([0x236fa8,0xc52b31,0x25282d,0x8b8f93][i],'street');obj.position.set(p[0],0,p[1]);obj.rotation.y=i%2?Math.PI:0;obj.userData.type='moto';obj.userData.name=['CG 160 do morador','Fazer do morador','Moto preta do morador','Moto urbana do morador'][i];obj.userData.npcCruise=true;obj.userData.npcBaseZ=p[1];obj.userData.npcPhase=i*1.7;obj.userData.npcSpeed=.65+i*.12;obj.userData.marketPrice=[10000,12000,9000,8000][i];scene.add(obj);npcMotorcycles.push(obj)})}
 createNpcMotorcycles();
 const playerCharacter=makePlayerCharacter();scene.add(playerCharacter);playerCharacter.visible=false;
 let playerMode='bike',transition=null,footSpeed=0,jumpVelocity=0,interactCooldown=0;
@@ -641,7 +641,7 @@ document.getElementById('chopBtn').onclick=()=>{
  if(!stolenMotorcycle||save.mission!=='moto-roubada'){say('Primeiro pegue uma moto de um NPC para iniciar esse evento.');return}
  const p=stolenMotorcycle.position;
  if(Math.hypot(p.x-30,p.z-40)>13){say('Leve a moto roubada até o marcador do desmanche no mapa.');return}
- const reward=350+Math.floor(Math.random()*251);
+ const marketPrice=Number(stolenMotorcycle.userData.marketPrice)||10000;const reward=Math.round(marketPrice*0.7);
  scene.remove(stolenMotorcycle);const idx=npcMotorcycles.indexOf(stolenMotorcycle);if(idx>=0)npcMotorcycles.splice(idx,1);
  stolenMotorcycle=null;bike=personalBike;personalBike.visible=true;personalBike.userData.rider.group.visible=true;
  bike.position.set(p.x+4,0,p.z+3);bike.rotation.y=0;scene.add(bike);

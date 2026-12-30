@@ -214,6 +214,97 @@ for(let z=-380;z<410;z+=55)for(let s of [-1,1]){
  }
 }
 
+
+// FAVELA_DETAIL_PASS_20261230 — acabamento de fachadas e vielas
+{
+ // Texturas procedurais de reboco envelhecido: variação de pintura, manchas e relevo sutil.
+ function plasterTexture(base,seed){
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+  const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
+  let n=seed>>>0;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};
+  for(let k=0;k<14500;k++){
+   const x=rand()*512,y=rand()*512,a=.025+rand()*.11;
+   ctx.fillStyle=rand()>.5?'rgba(25,22,18,'+a+')':'rgba(255,248,230,'+a+')';
+   ctx.fillRect(x,y,1+rand()*7,1+rand()*4);
+  }
+  for(let k=0;k<18;k++){
+   const x=rand()*512,y=rand()*512,w=8+rand()*55,h=18+rand()*100;
+   const grad=ctx.createLinearGradient(x,y,x+w,y+h);
+   grad.addColorStop(0,'rgba(45,40,34,0)');grad.addColorStop(.5,'rgba(45,40,34,.10)');grad.addColorStop(1,'rgba(45,40,34,0)');
+   ctx.fillStyle=grad;ctx.fillRect(x,y,w,h);
+  }
+  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1.7,1.7);tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  return tex;
+ }
+ const plasterBases=['#c7a98a','#b9b7aa','#d0c0a8','#9faaa5','#c2a0a0','#aaaeb8'];
+ wallMats.forEach((m,i)=>{m.map=plasterTexture(plasterBases[i],91+i*137);m.bumpMap=m.map;m.bumpScale=.055;m.color.set(0xffffff);m.needsUpdate=true;});
+ roofMats.forEach((m,i)=>{m.roughness=.96;m.bumpMap=plasterTexture(['#45494d','#6d6257','#777b7d'][i],711+i*43);m.bumpScale=.035;m.needsUpdate=true;});
+ // Fachadas com venezianas, caixas de medidor, condensadoras e toldos variados.
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  const x=cx-(cols*block)/2+col*block+block/2;
+  const z=cz-(rows*block)/2+row*block+block/2;
+  const w=25+((row*3+col*5)%5)*2.1,d=24+((row*7+col*2)%4)*2.2,h=7+((row*11+col*13)%8)*1.15;
+  const g=new THREE.Group();scene.add(g);
+  const front=d/2+.27;
+  for(const wx of [-w*.34,w*.34]){
+   const wy=3.3+(Math.floor(Math.abs(wx))%2)*1.2;
+   box(g,wx,wy,front+.09,1.72,1.42,.08,mat(0x35434a,.42,.12));
+   for(let sl=-3;sl<=3;sl++)box(g,wx,wy+sl*.17,front+.15,1.52,.045,.08,mat(0x9a9d98));
+   box(g,wx,wy-1.0,front+.18,2.05,.09,.12,chrome);
+   box(g,wx,1.8,front+.16,.72,.9,.48,mat(0xb7b9b5));
+   box(g,wx,1.8,front+.42,.5,.48,.035,mat(0x66737a));
+  }
+  // Toldos de lona e placas pequenas, sem texto falso de marcas.
+  if((row+col)%3!==0){
+   const awning=box(g,0,3.35,front+.8,4.8,.16,1.45,mat([0x9d493e,0x3c6470,0xb49a62][(row+col)%3]));
+   awning.rotation.x=-.12;
+   box(g,0,2.55,front+1.47,4.8,.12,.12,dark);
+  }
+  // Varal com roupas simples e cores variadas.
+  if((row*2+col)%4===0){
+   cylinder(g,-w*.38,5.7,-d*.48,.035,.035,w*.76,chrome,Math.PI/2);
+   for(let q=0;q<4;q++){
+    const cloth=box(g,-w*.28+q*2.1,4.95,-d*.48,1.05,1.35,.07,mat([0xd8d1bf,0x315d83,0x9b493e,0x586d52][(row+q)%4]));
+    cloth.rotation.z=(q%2?-.035:.035);
+   }
+  }
+  // Antenas e antenas parabólicas nas coberturas.
+  if((row+col)%3===1){
+   cylinder(g,w*.3,h+.8,-d*.25,.045,.045,1.6,dark);
+   const dish=new THREE.Mesh(new THREE.SphereGeometry(.72,12,8,0,Math.PI*2,0,Math.PI/2),chrome);
+   dish.position.set(-w*.28,h+.48,-d*.28);dish.rotation.x=-.55;g.add(dish);
+  }
+  g.position.set(x,0,z);
+ }
+ // Vielas com sarjetas, tampas de drenagem, remendos de asfalto e luminárias.
+ for(let row=0;row<=rows;row++){
+  const z=cz-(rows*block)/2+row*block;
+  for(const side of [-1,1]){
+   box(scene,cx+side*(cols*block/2-2),.018,z,2.2,.035,street*.62,mat(0x77756f));
+   box(scene,cx+side*(cols*block/2-3.15),.027,z,1.0,.025,1.8,mat(0x454746));
+  }
+ }
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  const x=cx-(cols*block)/2+col*block+block/2;
+  const z=cz-(rows*block)/2+row*block+block/2;
+  if((row+col)%2===0){
+   const patch=box(scene,x-12,.012,z+13,3.2,.025,2.1,mat(0x393b3c));
+   patch.rotation.y=((row*7+col)%3)*.18;
+  }
+  if((row*3+col)%5===0){
+   const bin=new THREE.Group();scene.add(bin);
+   box(bin,0,.48,0,.72,.96,.72,mat(0x3d514b));box(bin,0,.98,0,.82,.12,.82,dark);
+   bin.position.set(x+13,.02,z-12);
+  }
+ }
+ // Fiação irregular atravessando as ruas e pequenos refletores quentes.
+ for(let row=0;row<=rows;row+=2){
+  const z=cz-(rows*block)/2+row*block;
+  const cable=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,cols*block+8,5),dark);
+  cable.position.set(cx,8.15,z+2);cable.rotation.z=Math.PI/2;scene.add(cable);
+ }
+}
 // Hills in distance
 for(let i=0;i<38;i++){let a=i/38*Math.PI*2;let r=330+Math.random()*90;let hill=new THREE.Mesh(new THREE.ConeGeometry(35+Math.random()*35,50+Math.random()*55,7),mat(0x55764d));hill.position.set(Math.cos(a)*r,12,Math.sin(a)*r);hill.scale.z=1.4;scene.add(hill)}
 // Pontos de interesse leves: oficina, posto, mercado e praça.

@@ -829,7 +829,7 @@ function update(dt,now){
  const offset=follow.clone().applyAxisAngle(new THREE.Vector3(0,1,0),focus.rotation.y);
  const target=focus.position.clone().add(offset);camera.position.lerp(target,.12);camera.lookAt(focus.position.x,focus.position.y+(playerMode==='foot'?1.15:1.2),focus.position.z-(playerMode==='foot'?0:1));
  document.querySelector('#speed').innerHTML=playerMode==='foot'?'A PÉ <small>'+Math.round(footSpeed*3.6)+' KM/H</small>':Math.round(speed*3.6)+' <small>KM/H</small>';
- if(document.getElementById('miniMap')?.classList.contains('mapVisible')){environmentTick++;if(environmentTick%6===0)drawMiniMap();}
+ if(document.getElementById('miniMap')){environmentTick++;if(environmentTick%6===0)drawMiniMap();}
  if(ws&&ws.readyState===1&&now-lastNetSend>100){lastNetSend=now;ws.send(JSON.stringify({type:'move',x:focus.position.x,z:focus.position.z,rot:focus.rotation.y,mode:playerMode==='foot'?'foot':'bike'}));}
 }
 let prev=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.04);prev=now;update(dt,now);renderer.render(scene,camera)}requestAnimationFrame(loop);

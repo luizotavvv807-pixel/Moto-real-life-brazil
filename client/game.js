@@ -495,6 +495,7 @@ function persist(){
  save.version=3;
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(err){console.warn('Não foi possível salvar o progresso local:',err);}
  refreshCareer();
+ if(typeof queueCloudSave==='function')queueCloudSave();
 }
 addEventListener('pagehide',()=>{try{persist()}catch{}});
 function refreshCareer(){document.getElementById('money').textContent=save.money.toLocaleString('pt-BR');document.getElementById('careerMoney').textContent='R$ '+save.money.toLocaleString('pt-BR');document.getElementById('careerRep').textContent=save.rep;document.getElementById('careerJobs').textContent=save.jobs;document.getElementById('careerBike').textContent=save.upgrade?'Preparada +'+save.upgrade:'Padrão'}
@@ -549,15 +550,62 @@ function updateModeUI(){const foot=playerMode==='foot';const b=document.getEleme
 
 // Account session: the server authenticates users; the browser never decides admin privileges.
 let authToken=sessionStorage.getItem('mrlAuthToken')||'';let authUser=null;
+let cloudSaveReady=false,cloudSaveTimer=null,cloudSaveBusy=false;
+async function cloudRequest(method,body){
+ const headers={'Content-Type':'application/json'};if(authToken)headers.Authorization='Bearer '+authToken;
+ const response=await fetch(apiBase()+'/api/save',{method,headers,...(body?{body:JSON.stringify(body)}:{})});
+ const data=await response.json().catch(()=>({error:'Resposta inválida do servidor.'}));
+ if(!response.ok)throw new Error(data.error||'Falha ao sincronizar progresso.');
+ return data;
+}
+function queueCloudSave(){
+ if(!authToken||!cloudSaveReady)return;
+ clearTimeout(cloudSaveTimer);
+ cloudSaveTimer=setTimeout(async()=>{
+  if(cloudSaveBusy)return;
+  cloudSaveBusy=true;
+  try{save.updatedAt=Date.now();await cloudRequest('POST',{save});}
+  catch(err){console.warn('Sincronização em nuvem indisponível:',err.message);}
+  finally{cloudSaveBusy=false;}
+ },1200);
+}
+async function loadCloudSave(){
+ if(!authToken)return;
+ cloudSaveReady=false;
+ let pushLocal=false;
+ try{
+  const data=await cloudRequest('GET');
+  if(data.save&&typeof data.save==='object'&&Number(data.save.updatedAt||0)>Number(save.updatedAt||0)){
+   Object.assign(save,data.save);
+   owned.clear();for(const name of (Array.isArray(save.owned)?save.owned:[]))owned.add(name);
+   propertyOwned.clear();for(const id of (Array.isArray(save.properties)?save.properties:[]))propertyOwned.add(id);
+   if(save.position&&Number.isFinite(save.position.x)&&Number.isFinite(save.position.z)){
+    bike.position.set(THREE.MathUtils.clamp(save.position.x,-2450,2450),0,THREE.MathUtils.clamp(save.position.z,-2450,2450));
+    if(Number.isFinite(save.position.rotation))bike.rotation.y=save.position.rotation;
+   }
+   const vehicle=vehicleCatalog.find(v=>v.name===save.vehicle)||vehicleCatalog.find(v=>v.name==='Street 160');
+   if(vehicle)swapVehicle(vehicle.name);
+   outfitIndex=Number(save.jacket||0);applyRiderStyle();
+   localStorage.setItem(SAVE_KEY,JSON.stringify(save));
+   renderVehicleList();renderProperties();refreshCareer();
+   say('Progresso da sua conta carregado.');
+  }else if(!data.save){
+   save.updatedAt=Date.now();await cloudRequest('POST',{save});
+  }else pushLocal=true;
+ }catch(err){console.warn('Não foi possível carregar o progresso na nuvem:',err.message);}
+ cloudSaveReady=true;
+ if(pushLocal)queueCloudSave();
+}
+
 const apiBaseInput=document.getElementById('apiBase');
 function apiBase(){return (apiBaseInput.value.trim()||window.location.origin).replace(/\/$/,'')}
 function setAuthMessage(t){document.getElementById('authStatus').textContent=t}
 function applySignedIn(user){authUser=user;document.getElementById('signedInAs').textContent='Conectado: '+user.name+' · '+user.email+' · '+(user.role==='admin'?'ADMINISTRADOR':'JOGADOR');document.getElementById('authScreen').classList.add('hidden');showScreen('mainMenu')}
 async function authRequest(path,body){const headers={'Content-Type':'application/json'};if(authToken)headers.Authorization='Bearer '+authToken;const r=await fetch(apiBase()+path,{method:'POST',headers,body:JSON.stringify(body)});const data=await r.json().catch(()=>({error:'Resposta inválida do servidor.'}));if(!r.ok)throw new Error(data.error||'Falha de autenticação.');return data}
-async function loginOrRegister(mode){const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;const name=document.getElementById('authName').value.trim()||'Piloto';const adminCode=document.getElementById('adminCode').value;setAuthMessage('Conectando ao servidor...');try{const data=await authRequest(mode==='register'?'/api/register':'/api/login',{email,password,name,adminCode});authToken=data.token;authUser=data.user;sessionStorage.setItem('mrlAuthToken',authToken);if(mode==='login'&&adminCode){try{const promoted=await authRequest('/api/admin/claim',{adminCode});authUser=promoted.user}catch(e){setAuthMessage(e.message)}}const base=apiBase();if(base){const wsUrl=base.replace(/^https:/,'wss:').replace(/^http:/,'ws:');document.getElementById('serverUrl').value=wsUrl;document.getElementById('serverUrl2').value=wsUrl;}setAuthMessage('Conta conectada.');applySignedIn(authUser)}catch(e){setAuthMessage(e.message)}}
+async function loginOrRegister(mode){const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;const name=document.getElementById('authName').value.trim()||'Piloto';const adminCode=document.getElementById('adminCode').value;setAuthMessage('Conectando ao servidor...');try{const data=await authRequest(mode==='register'?'/api/register':'/api/login',{email,password,name,adminCode});authToken=data.token;authUser=data.user;sessionStorage.setItem('mrlAuthToken',authToken);if(mode==='login'&&adminCode){try{const promoted=await authRequest('/api/admin/claim',{adminCode});authUser=promoted.user}catch(e){setAuthMessage(e.message)}}const base=apiBase();if(base){const wsUrl=base.replace(/^https:/,'wss:').replace(/^http:/,'ws:');document.getElementById('serverUrl').value=wsUrl;document.getElementById('serverUrl2').value=wsUrl;}setAuthMessage('Conta conectada.');await loadCloudSave();applySignedIn(authUser)}catch(e){setAuthMessage(e.message)}}
 document.getElementById('loginBtn').onclick=()=>loginOrRegister('login');document.getElementById('registerBtn').onclick=()=>loginOrRegister('register');
-document.getElementById('logoutBtn').onclick=()=>{authToken='';authUser=null;sessionStorage.removeItem('mrlAuthToken');if(ws){ws.close();ws=null}showScreen('authScreen');setAuthMessage('Você saiu da conta.')};
-(async()=>{if(authToken){try{const r=await fetch(apiBase()+'/api/me',{headers:{Authorization:'Bearer '+authToken}});const d=await r.json();if(!r.ok)throw new Error();applySignedIn(d.user)}catch{authToken='';sessionStorage.removeItem('mrlAuthToken');showScreen('authScreen');setAuthMessage('Entre novamente para continuar.')}}else showScreen('authScreen')})();
+document.getElementById('logoutBtn').onclick=()=>{cloudSaveReady=false;clearTimeout(cloudSaveTimer);authToken='';authUser=null;sessionStorage.removeItem('mrlAuthToken');if(ws){ws.close();ws=null}showScreen('authScreen');setAuthMessage('Você saiu da conta.')};
+(async()=>{if(authToken){try{const r=await fetch(apiBase()+'/api/me',{headers:{Authorization:'Bearer '+authToken}});const d=await r.json();if(!r.ok)throw new Error();await loadCloudSave();applySignedIn(d.user)}catch{authToken='';sessionStorage.removeItem('mrlAuthToken');showScreen('authScreen');setAuthMessage('Entre novamente para continuar.')}}else showScreen('authScreen')})();
 refreshCareer();renderVehicleList();renderProperties();
 const initialVehicle=vehicleCatalog.find(v=>v.name===(save.vehicle||'Street 160'))||vehicleCatalog.find(v=>v.name==='Street 160');
 if(initialVehicle){

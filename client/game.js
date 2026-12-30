@@ -507,7 +507,7 @@ function connect(url,name){
 // Career, economy and arcade activities. Progress is saved locally on this device.
 const SAVE_KEY='motoRealLifeBrazilSaveV2';
 let save={money:500,dirtyMoney:0,bankHistory:[],rep:0,jobs:0,upgrade:0,heat:0,mission:null,fuel:100,engine:1,vehicle:'Street 160',jacket:0,helmet:0,gearMode:'MANUAL',compactHud:false,policeEnabled:true,properties:[]};
-try{save={...save,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}}catch{}\nsave.dirtyMoney=Math.max(0,Number(save.dirtyMoney)||0);if(!Array.isArray(save.bankHistory))save.bankHistory=[];
+try{save={...save,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}}catch{}\nsave.dirtyMoney=Math.max(0,Number(save.dirtyMoney)||0);if(!Array.isArray(save.bankHistory))save.bankHistory=[];if(save.mission==='moto-roubada')save.mission=null;
 // Catálogo com um modelo 3D exclusivo por moto. Não reutilizar o mesmo GLB em motos diferentes.
 const vehicleCatalog=[
  {name:'Street 160',type:'moto',color:0xc92c32,max:115,price:0,style:'cg',asset:'red-commuter-motorcycle'},
@@ -608,7 +608,7 @@ document.getElementById('regularizeMoney').onclick=()=>{if(save.dirtyMoney<=0){d
 
 function persist(){
  save.owned=[...owned];save.properties=[...propertyOwned];
- if(bike?.position)save.position={x:bike.position.x,z:bike.position.z,rotation:bike.rotation.y};
+ if(personalBike?.position)save.position={x:personalBike.position.x,z:personalBike.position.z,rotation:personalBike.rotation.y};
  save.worldTime=worldTimeMode;save.weather=weatherMode;
  save.version=3;save.updatedAt=Date.now();
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(err){console.warn('Não foi possível salvar o progresso local:',err);}
@@ -631,7 +631,7 @@ document.getElementById('stealBtn').onclick=()=>{
  nearest.userData.npcCruise=false;nearest.userData.stolen=true;
  if(nearest.userData.rider?.group)nearest.userData.rider.group.visible=false;
  const rider=makePedestrian(20+npcMotorcycles.indexOf(nearest));rider.position.set(nearest.position.x+2,0,nearest.position.z+1.5);scene.add(rider);pedestrians.push(rider);
- stolenMotorcycle=nearest;bike=nearest;playerCharacter.position.set(nearest.position.x+2.1,0,nearest.position.z+1.5);playerCharacter.rotation.y=nearest.rotation.y;
+ stolenMotorcycle=nearest;personalBike.visible=false;bike=nearest;playerCharacter.position.set(nearest.position.x+2.1,0,nearest.position.z+1.5);playerCharacter.rotation.y=nearest.rotation.y;
  save.mission='moto-roubada';save.heat=Math.min(5,save.heat+1);
  if(!eventMarker){eventMarker=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,.35,20),new THREE.MeshBasicMaterial({color:0xffa52e}));eventMarker.position.set(30,.3,40);scene.add(eventMarker)}
  say('O NPC desceu da moto! Suba nela e leve-a até o marcador do DESMANCHE.');

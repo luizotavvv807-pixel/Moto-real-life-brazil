@@ -29,6 +29,16 @@ for(const x of [-1140,1140])for(const z of [-1140,1140]){const sign=box(scene,x,
 for(const x of [-260,-190,-120,-50,50,120,190,260]){box(scene,x,-.07,0,10,.13,900,asphalt);for(let z=-420;z<430;z+=18)box(scene,x,-.005,z,.16,.02,7,lineMat)}
 for(const z of [-300,-210,-120,0,120,240,330]){box(scene,0,-.07,z,620,.13,9,asphalt);for(let x=-300;x<310;x+=18)box(scene,x,-.005,z,.16,.02,6,lineMat)}
 for(let side of [-1,1]){box(scene,side*8,-.01,0,1,.18,4700,sidewalk);box(scene,side*9,.05,0,.18,.12,4700,concrete)}
+
+// Faixas de pedestres e linhas de retenção nas principais esquinas do centro.
+for(const z of [-210,-120,0,120,240]){
+ for(let i=0;i<9;i++){const x=-5.2+i*1.3;box(scene,x,.012,z-5,.72,.025,3.4,lineMat);}
+ box(scene,0,.014,z-8.2,11,.025,.22,lineMat);
+}
+for(const z of [-270,-90,90,270]){
+ box(scene,0,.22,z,4,.42,2.1,mat(0x777d70));
+ for(const x of [-1.1,0,1.1]){const shrub=new THREE.Mesh(new THREE.SphereGeometry(.52,7,6),mat(0x397248));shrub.position.set(x,.72,z);scene.add(shrub);}
+}
 // Curbs, road lamps and trees
 for(let z=-2280;z<2300;z+=64){
  for(let s of [-1,1]){
@@ -42,6 +52,17 @@ function building(x,z,w,d,h,color){
  const g=new THREE.Group();scene.add(g);box(g,0,h/2,0,w,h,d,mat(color));
  box(g,0,h+.12,0,w+.25,.25,d+.25,mat(0x55575a));
  for(let yy=2;yy<h-1;yy+=3)for(let xx=-w/2+1;xx<w/2-1;xx+=2.8)box(g,xx,yy,d/2+.015,1.15,1.35,.05,glass);
+ // Varandas, guarda-corpos, aparelhos de ar-condicionado e caixas d'água.
+ const front=d/2+.42;
+ if(h>=9&&w>=12)for(let xx=-w/2+3;xx<w/2-2;xx+=Math.max(5,w/3)){
+  const y=3.1+(Math.abs(Math.round(xx*10))%2)*2.8;if(y>h-1)continue;
+  box(g,xx,y,front,.95,.12,.85,mat(0x777b7e));box(g,xx,y+.42,front+.38,.95,.08,.08,chrome);
+  for(const dx of [-.43,.43])box(g,xx+dx,y+.22,front+.38,.07,.42,.07,chrome);
+  box(g,xx,y+.22,front+.38,.07,.42,.07,chrome);
+ }
+ if(w>=15&&h>=7)for(const xx of [-w*.32,w*.32]){box(g,xx,1.25,front+.12,1.05,.9,.55,mat(0xd6d8d5));box(g,xx,1.25,front+.41,.72,.35,.04,mat(0x8b969c));}
+ if(h>=12){const tank=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,1.5,10),mat(0x647984));tank.position.set(w*.28,h+.95,-d*.2);g.add(tank);box(g,w*.28,h+1.75,-d*.2,1.9,.12,1.9,chrome);}
+ box(g,0,2.65,front+.2,Math.min(w*.72,7),.16,.9,mat(0x9a7651));
  g.position.set(x,0,z);buildingColliders.push({x,z,w:w+1,d:d+1});return g;
 }
 for(let z=-180;z<100;z+=34)for(let s of [-1,1]){
@@ -169,8 +190,10 @@ building(-445,545,32,24,22,0xbfc9ce);building(-385,545,28,24,17,0xd0c7b8);
 
 // Roadside vehicles
 function car(x,z,color){
- const g=new THREE.Group();scene.add(g);box(g,0,.8,0,2.1,.8,4,mat(color,.4,.25));box(g,0,1.45,-.25,1.7,.65,2.0,glass);
- for(let wx of [-1,1])for(let wz of [-1.25,1.25]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,12),rubber);w.rotation.z=Math.PI/2;w.position.set(wx,.42,wz);g.add(w)}
+ const g=new THREE.Group();scene.add(g);g.userData.wheels=[];box(g,0,.8,0,2.1,.8,4,mat(color,.4,.25));box(g,0,1.45,-.25,1.7,.65,2.0,glass);
+ box(g,0,.62,2.02,2.05,.22,.16,chrome);box(g,0,.62,-2.02,2.05,.22,.16,dark);
+ for(let wx of [-1,1])for(let wz of [-1.25,1.25]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,12),rubber);w.rotation.z=Math.PI/2;w.position.set(wx,.42,wz);g.add(w);g.userData.wheels.push(w);}
+ for(let side of [-1,1]){const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.18,.08),new THREE.MeshStandardMaterial({color:0xffefc2,emissive:0x55431d}));head.position.set(side*.63,.95,2.03);g.add(head);const tail=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.08),new THREE.MeshStandardMaterial({color:0xb51f24,emissive:0x421014}));tail.position.set(side*.65,.92,-2.03);g.add(tail);}
  g.position.set(x,0,z);return g;
 }
 const traffic=[];for(let i=0;i<13;i++)traffic.push({obj:car((i%2?1:-1)*(3.8),-360+i*58,[0xd5d8dc,0x225e9a,0x9c2b22,0xe1c64e][i%4]),speed:5+(i%4)*2,dir:i%2?1:-1});
@@ -674,6 +697,8 @@ function update(dt,now){
   if(save.gearMode==='AUTO'){if(gas&&speed*3.6>gearMax[gear]-5)gear=Math.min(6,gear+1);if(speed*3.6<gearMax[Math.max(gear-1,1)]-12&&gear>1)gear--;}
   const gearLimit=gearMax[gear];const enginePower=(save.engine>=2?23:18)*(clutchHeld?.15:1);speed=THREE.MathUtils.clamp(speed+(gas&&save.fuel>0?enginePower+save.upgrade*3:0)-(brake?34:0)-(!gas?4:0),0,Math.min(bike.userData.max||48,gearLimit/3.6));if(gas&&speed>0&&save.fuel>0)save.fuel=Math.max(0,save.fuel-dt*.035);rpm=clutchHeld?4500:Math.min(9500,1100+speed*105/Math.max(1,gear)+(gas?900:0));if(keys['q']){shift(-1);keys['q']=false}updateVehicleUI();
   steer=THREE.MathUtils.damp(steer,(left?1:0)-(right?1:0),5,dt);
+  const suspensionTarget=(brake?-.045:(gas?.025:0))+Math.sin(now/115)*.008;
+  bike.position.y=THREE.MathUtils.damp(bike.position.y,suspensionTarget,brake?13:8,dt);
   const rider=bike.userData.rider;if(rider){const lean=-steer*.32;rider.group.rotation.z=THREE.MathUtils.damp(rider.group.rotation.z,lean,.12,dt);rider.head.rotation.z=THREE.MathUtils.damp(rider.head.rotation.z,-lean*.25,.1,dt);for(const part of rider.limbs){if(part.shoulder){part.shoulder.rotation.x=-.08+Math.sin(now/260)*.018;part.shoulder.rotation.z=part.side*-.04-steer*.08;part.elbow.rotation.x=.05+Math.sin(now/300)*.02}else if(part.hip){part.hip.rotation.x=Math.sin(now/260)*.025;part.knee.rotation.x=Math.sin(now/260)*.035}}}
   bike.rotation.y+=steer*dt*(.4+speed*.018);bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,-steer*.25,.1,dt);
   const wheelieActive=(keys['x']||touch.wheelie)&&speed>4&&bike.userData.type!=='car';bike.rotation.x=THREE.MathUtils.damp(bike.rotation.x,wheelieActive?.24:0,5,dt);if(bike.userData.wheels)for(const wheel of bike.userData.wheels)wheel.rotation.x+=speed*dt/.43;bike.position.x-=Math.sin(bike.rotation.y)*speed*dt;bike.position.z-=Math.cos(bike.rotation.y)*speed*dt;
@@ -686,9 +711,9 @@ function update(dt,now){
  if(save.fuel<=0&&gas){speed=Math.max(0,speed-10*dt);say('Sem combustível! Procure um posto.')}
  if(checkpointActive&&speed<2.8){checkpointActive=false;save.money=Math.max(0,save.money-10);save.rep+=1;persist();say('Inspeção concluída no evento. Taxa fictícia: R$ 10.');} else if(checkpointActive&&speed>2.8){/* checkpoint remains active until player stops */}
  if(save.heat>0&&Math.random()<dt*.025){save.heat--;persist();}
- pedestrians.forEach(p=>{const u=p.userData;u.talkTime=Math.max(0,(u.talkTime||0)-dt);if(u.talkTime>0){u.phase+=dt*2;p.rotation.y=THREE.MathUtils.damp(p.rotation.y,Math.atan2((playerMode==='foot'?playerCharacter.position.x:bike.position.x)-p.position.x,(playerMode==='foot'?playerCharacter.position.z:bike.position.z)-p.position.z),3,dt);u.walkLimbs.forEach((limb,i)=>{limb.rotation.x=i%2===0?-.12:0});if(u.walkLimbs[0])u.walkLimbs[0].rotation.z=Math.sin(now/90)*.55;}else{if(u.walkLimbs[0])u.walkLimbs[0].rotation.z=0;u.phase+=dt*u.walkSpeed*5;p.position.z+=dt*u.walkSpeed;if(p.position.z>410)p.position.z=-390;const swing=Math.sin(u.phase)*.48;u.walkLimbs.forEach((limb,i)=>{limb.rotation.x=(i%2===0?1:-1)*swing});}});
+ pedestrians.forEach(p=>{const u=p.userData;u.talkTime=Math.max(0,(u.talkTime||0)-dt);if(u.talkTime>0){u.phase+=dt*2;p.rotation.y=THREE.MathUtils.damp(p.rotation.y,Math.atan2((playerMode==='foot'?playerCharacter.position.x:bike.position.x)-p.position.x,(playerMode==='foot'?playerCharacter.position.z:bike.position.z)-p.position.z),3,dt);u.walkLimbs.forEach((limb,i)=>{limb.rotation.x=i%2===0?-.12:0});if(u.walkLimbs[0])u.walkLimbs[0].rotation.z=Math.sin(now/90)*.55;}else{if(u.walkLimbs[0])u.walkLimbs[0].rotation.z=0;u.phase+=dt*u.walkSpeed*5;p.position.z+=dt*u.walkSpeed;if(p.position.z>410)p.position.z=-390;const swing=Math.sin(u.phase)*.52;u.walkLimbs.forEach((limb,i)=>{const arm=i<2;limb.rotation.x=(arm?-1:1)*(i%2===0?1:-1)*swing*(arm?.72:1);if(arm)limb.rotation.z=(i===0?1:-1)*.035;});p.position.y=.035+Math.abs(Math.sin(u.phase*2))*.035;}});
  Object.values(others).forEach(o=>{if(o.target){o.bike.position.lerp(o.target,.22);o.avatar.position.lerp(o.target,.22);o.bike.rotation.y=THREE.MathUtils.damp(o.bike.rotation.y,o.rot,.2,dt);o.avatar.rotation.y=THREE.MathUtils.damp(o.avatar.rotation.y,o.rot,.2,dt);}const r=o.bike?.userData.rider;if(r){r.group.rotation.z=THREE.MathUtils.damp(r.group.rotation.z,0,.1,dt);for(const part of r.limbs){if(part.shoulder)part.shoulder.rotation.x=-.08+Math.sin(now/270)*.015;if(part.hip)part.hip.rotation.x=Math.sin(now/270)*.02}}if(o.avatar?.visible){const u=o.avatar.userData;u.phase+=dt*7;for(const part of u.limbs){if(part.kind==='leg')part.joint.rotation.x=Math.sin(u.phase)*(part.side===1?1:-1)*.35;}}});
- traffic.forEach(t=>{t.obj.position.z+=t.speed*dt*t.dir;if(t.obj.position.z>430)t.obj.position.z=-430;if(t.obj.position.z< -430)t.obj.position.z=430});
+ traffic.forEach(t=>{t.obj.position.z+=t.speed*dt*t.dir;if(t.obj.position.z>430)t.obj.position.z=-430;if(t.obj.position.z< -430)t.obj.position.z=430;for(const wheel of t.obj.userData.wheels||[])wheel.rotation.x+=t.speed*dt/.38;t.obj.rotation.y=t.dir>0?Math.PI:0;});
  const focus=playerMode==='foot'?playerCharacter:bike;const follow=playerMode==='foot'?new THREE.Vector3(0,3.6,6.5):[new THREE.Vector3(0,5,10),new THREE.Vector3(0,2.2,4.5),new THREE.Vector3(0,3.5,7)][camMode];
  const offset=follow.clone().applyAxisAngle(new THREE.Vector3(0,1,0),focus.rotation.y);
  const target=focus.position.clone().add(offset);camera.position.lerp(target,.12);camera.lookAt(focus.position.x,focus.position.y+(playerMode==='foot'?1.15:1.2),focus.position.z-(playerMode==='foot'?0:1));

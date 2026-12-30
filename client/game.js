@@ -760,8 +760,8 @@ function updateEnvironment(dt){
 function startEngineAudio(){try{if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=380;engineGain=audioCtx.createGain();engineGain.gain.value=0;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start()}if(audioCtx.state==='suspended')audioCtx.resume()}catch{}}
 function updateEngineAudio(){if(!audioCtx||!engineOsc)return;const active=playing&&playerMode==='bike';const throttle=keys['w']||keys['arrowup']||touch.gas;const freq=active?48+speed*7.2+(throttle?28:0):38;engineOsc.frequency.setTargetAtTime(freq,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(active?Math.min(.045,.012+speed*.00055+(throttle?.012:0)):0,audioCtx.currentTime,.12)}
 function enterGame(){playing=true;startEngineAudio();showScreen(null);document.querySelectorAll('.screen').forEach(el=>{el.classList.add('hidden');el.style.setProperty('display','none','important');el.style.pointerEvents='none';});document.getElementById('mainMenu')?.setAttribute('aria-hidden','true');document.getElementById('pauseMenu')?.setAttribute('aria-hidden','true');document.getElementById('rotate')?.style.setProperty('display','none','important');document.body.classList.add('gameplay-active');}
-document.getElementById('start').onclick=async()=>{
- const url=document.getElementById('serverUrl').value.trim();
+async function startGame(){
+ const url=document.getElementById('serverUrl')?.value.trim()||'';
  showScreen('loadingScreen');
  const started=performance.now();
  const fill=document.getElementById('loadingFill'),percent=document.getElementById('loadingPercent'),message=document.getElementById('loadingMessage');
@@ -771,14 +771,16 @@ document.getElementById('start').onclick=async()=>{
  while(!window.__mvrGameReady&&performance.now()<deadline){await new Promise(r=>setTimeout(r,100));}
  await new Promise(r=>setTimeout(r,Math.max(0,1200-(performance.now()-started))));
  clearInterval(ticker);
- if(!window.__mvrGameReady){showScreen('mainMenu');say('O jogo demorou para carregar. Tente novamente ou reduza a qualidade gráfica.');return;}
+ if(!window.__mvrGameReady){showScreen('authScreen');say('O mundo 3D não terminou de carregar. Confira a conexão e tente novamente.');return;}
  if(fill)fill.style.width='100%';if(percent)percent.textContent='100%';if(message)message.textContent='Tudo pronto. Boa pilotagem!';
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  enterGame();
  if(authToken){connect(url,authUser?.name||'Piloto')}else{say('Modo offline iniciado. Crie uma conta depois para salvar na nuvem.')}
-};
-window.__mvrStartGame=document.getElementById('start').onclick;
-document.getElementById('openCareer')?.addEventListener('click',()=>{refreshCareer();showScreen('career')});document.getElementById('openProperties').onclick=()=>{renderProperties();showScreen('properties')};document.getElementById('openGarage').onclick=()=>showScreen('garage');document.getElementById('heroGarage')?.addEventListener('click',()=>showScreen('garage'));document.querySelectorAll('[data-menu-bike]').forEach(b=>b.onclick=()=>{showScreen('garage');const target=[...document.querySelectorAll('#vehiclePanel button')].find(x=>x.closest('.vehicleItem')?.textContent.includes(b.dataset.menuBike));if(target)target.click();else say('Abra a garagem para selecionar esta moto.');});document.getElementById('openSettings').onclick=()=>showScreen('settings');document.getElementById('onlineInfo')?.addEventListener('click',()=>showScreen('onlineMenu'));
+}
+const legacyStartButton=document.getElementById('start');
+if(legacyStartButton)legacyStartButton.onclick=startGame;
+window.__mvrStartGame=startGame;
+document.getElementById('openCareer')?.addEventListener('click',()=>{refreshCareer();showScreen('career')});document.getElementById('openProperties').onclick=()=>{renderProperties();showScreen('properties')};document.getElementById('openGarage')?.addEventListener('click',()=>showScreen('garage'));document.getElementById('heroGarage')?.addEventListener('click',()=>showScreen('garage'));document.querySelectorAll('[data-menu-bike]').forEach(b=>b.onclick=()=>{showScreen('garage');const target=[...document.querySelectorAll('#vehiclePanel button')].find(x=>x.closest('.vehicleItem')?.textContent.includes(b.dataset.menuBike));if(target)target.click();else say('Abra a garagem para selecionar esta moto.');});document.getElementById('openSettings')?.addEventListener('click',()=>showScreen('settings'));document.getElementById('onlineInfo')?.addEventListener('click',()=>showScreen('onlineMenu'));
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>showScreen('mainMenu'));
 document.querySelectorAll('[data-bike]').forEach(b=>b.onclick=()=>{const colors={red:0xc91e2b,blue:0x168bd2,black:0x17191d};bike.traverse(o=>{if(o.isMesh&&o.name==='bikePaint')o.material.color.setHex(colors[b.dataset.bike])});});
 document.getElementById('pause').onclick=()=>{if(playing){playing=false;showScreen('pauseMenu')}};document.getElementById('resume').onclick=()=>{enterGame()};

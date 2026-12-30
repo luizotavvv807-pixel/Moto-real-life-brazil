@@ -952,7 +952,7 @@ function interactNearby(){
 function updateModeUI(){const foot=playerMode==='foot';const b=document.getElementById('modeBtn');if(b)b.textContent=foot?'SUBIR NA MOTO':'DESCER';document.getElementById('hint').textContent=foot?'WASD • SHIFT: CORRER • ESPAÇO: PULAR • E: SUBIR':'WASD / SETAS • X: GRAU • E: DESCER';document.getElementById('gearBox').style.display=foot?'none':'block';document.getElementById('shiftControls').style.display=foot?'none':'flex';document.getElementById('gas').textContent=foot?'FRENTE':'ACELERAR';document.getElementById('brake').textContent=foot?'TRÁS':'FREIO';}
 
 // Account session: the server authenticates users; the browser never decides admin privileges.
-let authToken=sessionStorage.getItem('mrlAuthToken')||'';let authUser=null;
+let authToken=localStorage.getItem('mrlAuthToken')||'';let authUser=null;
 let cloudSaveReady=false,cloudSaveTimer=null,cloudSaveBusy=false;
 async function cloudRequest(method,body){
  const headers={'Content-Type':'application/json'};if(authToken)headers.Authorization='Bearer '+authToken;
@@ -1004,9 +1004,9 @@ function apiBase(){return window.location.origin}
 function setAuthMessage(t){document.getElementById('authStatus').textContent=t}
 function applySignedIn(user){authUser=user;document.getElementById('signedInAs').textContent='Conectado: '+user.name+' · '+user.email+' · '+(user.role==='admin'?'ADMINISTRADOR':'JOGADOR');document.getElementById('authScreen').classList.add('hidden');showScreen('mainMenu')}
 async function authRequest(path,body){const headers={'Content-Type':'application/json'};if(authToken)headers.Authorization='Bearer '+authToken;const r=await fetch(apiBase()+path,{method:'POST',headers,body:JSON.stringify(body)});const data=await r.json().catch(()=>({error:'Resposta inválida do servidor.'}));if(!r.ok)throw new Error(data.error||'Falha de autenticação.');return data}
-async function loginOrRegister(mode){const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;const name=document.getElementById('authName').value.trim();if(mode==='register'&&name.length<3){setAuthMessage('Escolha um nick com pelo menos 3 caracteres.');return}if(!email||!password){setAuthMessage('Preencha e-mail e senha.');return}setAuthMessage('Conectando ao servidor...');try{const data=await authRequest(mode==='register'?'/api/register':'/api/login',{email,password,name});authToken=data.token;authUser=data.user;sessionStorage.setItem('mrlAuthToken',authToken);const base=apiBase();if(base){const wsUrl=base.replace(/^https:/,'wss:').replace(/^http:/,'ws:');document.getElementById('serverUrl').value=wsUrl;document.getElementById('serverUrl2').value=wsUrl;}setAuthMessage('Conta conectada.');await loadCloudSave();applySignedIn(authUser)}catch(e){setAuthMessage(e.message)}}
+async function loginOrRegister(mode){const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;const name=document.getElementById('authName').value.trim();if(mode==='register'&&name.length<3){setAuthMessage('Escolha um nick com pelo menos 3 caracteres.');return}if(!email||!password){setAuthMessage('Preencha e-mail e senha.');return}setAuthMessage('Conectando ao servidor...');try{const data=await authRequest(mode==='register'?'/api/register':'/api/login',{email,password,name});authToken=data.token;authUser=data.user;localStorage.setItem('mrlAuthToken',authToken);const base=apiBase();if(base){const wsUrl=base.replace(/^https:/,'wss:').replace(/^http:/,'ws:');document.getElementById('serverUrl').value=wsUrl;document.getElementById('serverUrl2').value=wsUrl;}setAuthMessage('Conta conectada.');await loadCloudSave();applySignedIn(authUser)}catch(e){setAuthMessage(e.message)}}
 window.addEventListener('mvr-authenticated',async(event)=>{authToken=event.detail.token;authUser=event.detail.user;try{await loadCloudSave();}catch(error){console.warn('Cloud save indisponível:',error.message);}applySignedIn(authUser);});
-document.getElementById('logoutBtn')?.addEventListener('click',()=>{cloudSaveReady=false;clearTimeout(cloudSaveTimer);authToken='';authUser=null;sessionStorage.removeItem('mrlAuthToken');if(ws){ws.close();ws=null}showScreen('authScreen');setAuthMessage('Você saiu da conta.')});
+document.getElementById('logoutBtn')?.addEventListener('click',()=>{cloudSaveReady=false;clearTimeout(cloudSaveTimer);authToken='';authUser=null;localStorage.removeItem('mrlAuthToken');if(ws){ws.close();ws=null}showScreen('authScreen');setAuthMessage('Você saiu da conta.')});
 (async()=>{
  showScreen('authScreen');
  if(!authToken)return;
@@ -1018,7 +1018,7 @@ document.getElementById('logoutBtn')?.addEventListener('click',()=>{cloudSaveRea
   await loadCloudSave();
   applySignedIn(authUser);
  }catch(error){
-  authToken='';authUser=null;sessionStorage.removeItem('mrlAuthToken');
+  authToken='';authUser=null;localStorage.removeItem('mrlAuthToken');
   showScreen('authScreen');setAuthMessage('Entre novamente para continuar.');
  }
 })();

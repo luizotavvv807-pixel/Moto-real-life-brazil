@@ -1,4 +1,4 @@
-const CACHE = "mvrb-shell-v2";
+const CACHE = "mvrb-shell-v3";
 const SHELL = ["./", "./index.html", "./menu.js", "./game.js", "./auth.js", "./vendor/three.module.js", "./vendor/GLTFLoader.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {

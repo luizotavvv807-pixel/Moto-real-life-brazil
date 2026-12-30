@@ -17,16 +17,20 @@ const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughn
 const asphalt=mat(0x30343a),lineMat=mat(0xf4e7bd),grass=mat(0x4e7541),sidewalk=mat(0x9b9b91),concrete=mat(0xaaa99f),glass=new THREE.MeshStandardMaterial({color:0x385b70,roughness:.25,metalness:.25}),dark=mat(0x11151b,.55,.2),red=mat(0xc62922,.35,.3),rubber=mat(0x101114),chrome=mat(0x9daab1,.25,.8);
 function box(parent,x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=!isMobile;o.receiveShadow=!isMobile;parent.add(o);return o}
 function cylinder(parent,x,y,z,r1,r2,h,m,rotZ=0){let o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,12),m);o.position.set(x,y,z);o.rotation.z=rotZ;o.castShadow=true;parent.add(o);return o}
-const ground=box(scene,0,-.35,0,2200,.5,2200,grass);
+const ground=box(scene,0,-.35,0,5000,.5,5000,grass);
 const buildingColliders=[];
-const road=box(scene,0,-.08,0,15,.12,1750,asphalt);
-for(let z=-850;z<860;z+=12)box(scene,0,.0,z,.18,.025,5,lineMat);
+const road=box(scene,0,-.08,0,15,.12,4700,asphalt);
+for(let z=-2300;z<2300;z+=24)box(scene,0,.0,z,.18,.025,8,lineMat);
+// Perimeter roads make the playable 5 km world navigable beyond the central town.
+for(const x of [-1120,1120]){box(scene,x,-.08,0,12,.12,4700,asphalt);for(let z=-2300;z<2300;z+=48)box(scene,x,.0,z,.18,.025,8,lineMat);}
+for(const z of [-1120,1120]){box(scene,0,-.08,z,4700,.12,12,asphalt);for(let x=-2300;x<2300;x+=48)box(scene,x,.0,z,.18,.025,8,lineMat);}
+for(const x of [-1140,1140])for(const z of [-1140,1140]){const sign=box(scene,x,.9,z,1.2,1.8,.12,mat(0x236b91));sign.rotation.y=Math.PI/4;}
 // Expanded fictional Brazilian town: cross streets and neighborhood blocks.
 for(const x of [-260,-190,-120,-50,50,120,190,260]){box(scene,x,-.07,0,10,.13,900,asphalt);for(let z=-420;z<430;z+=18)box(scene,x,-.005,z,.16,.02,7,lineMat)}
 for(const z of [-300,-210,-120,0,120,240,330]){box(scene,0,-.07,z,620,.13,9,asphalt);for(let x=-300;x<310;x+=18)box(scene,x,-.005,z,.16,.02,6,lineMat)}
-for(let side of [-1,1]){box(scene,side*8,-.01,0,1,.18,1700,sidewalk);box(scene,side*9,.05,0,.18,.12,1700,concrete)}
+for(let side of [-1,1]){box(scene,side*8,-.01,0,1,.18,4700,sidewalk);box(scene,side*9,.05,0,.18,.12,4700,concrete)}
 // Curbs, road lamps and trees
-for(let z=-820;z<830;z+=32){
+for(let z=-2280;z<2300;z+=64){
  for(let s of [-1,1]){
   box(scene,s*12,.12,z,.18,5,.18,dark);box(scene,s*12,2.6,z,.12,.12,.12,chrome);
   const trunk=cylinder(scene,s*20,1.4,z,.25,.32,2.8,mat(0x68452c));
@@ -345,7 +349,8 @@ let bike=makeBike();scene.add(bike);bike.position.set(0,0,8);bike.userData.name=
 const playerCharacter=makePlayerCharacter();scene.add(playerCharacter);playerCharacter.visible=false;
 let playerMode='bike',transition=null,footSpeed=0,jumpVelocity=0,interactCooldown=0;
 let speed=0,steer=0,camMode=0,quality=1,playing=false;
-const keys={};const touch={left:false,right:false,gas:false,brake:false};
+const keys={};const touch={left:false,right:false,gas:false,brake:false,wheelie:false};
+const wheelieButton=document.getElementById('wheelieBtn');if(wheelieButton){wheelieButton.addEventListener('pointerdown',e=>{e.preventDefault();touch.wheelie=true});['pointerup','pointercancel','pointerleave'].forEach(e=>wheelieButton.addEventListener(e,()=>touch.wheelie=false));}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(k==='e'&&!e.repeat)toggleVehicleMode();if(k==='f'&&!e.repeat)interactNearby();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;const on=e=>{e.preventDefault();touch[k]=true},off=e=>{e.preventDefault();touch[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
 document.getElementById('modeBtn').onclick=toggleVehicleMode;document.getElementById('interactBtn').onclick=interactNearby;document.getElementById('jumpBtn').onclick=()=>{if(playerMode==='foot'&&playerCharacter.userData.jumpY<=0){jumpVelocity=5.2;playerCharacter.userData.anim='jump';}};document.getElementById('crouchBtn').onclick=()=>{touch.crouch=!touch.crouch;say(touch.crouch?'Agachado.':'Você levantou.');};const sprintBtn=document.getElementById('sprintBtn');sprintBtn.addEventListener('pointerdown',e=>{e.preventDefault();touch.sprint=true});['pointerup','pointercancel','pointerleave'].forEach(e=>sprintBtn.addEventListener(e,()=>touch.sprint=false));
@@ -357,6 +362,26 @@ try{quality=THREE.MathUtils.clamp(Number(localStorage.getItem('mrlQuality')||1),
 document.querySelector('#camera').onclick=setCamera;document.querySelector('#menuCamera').onclick=setCamera;
 const screens=['authScreen','mainMenu','garage','settings','pauseMenu','onlineMenu','career','properties'];function showScreen(id){screens.forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));}
 let audioCtx=null,engineOsc=null,engineGain=null,engineFilter=null;
+
+// Dynamic world clock and weather. Visual effects are intentionally lightweight for mobile.
+let worldTimeMode=1,weatherMode='clear',environmentTick=0;
+const skyDay=new THREE.Color(0x9bc2d5),skySunset=new THREE.Color(0xd58a62),skyNight=new THREE.Color(0x081323);
+const rainCount=isMobile?180:420,rainPositions=new Float32Array(rainCount*3);
+for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*90;rainPositions[i*3+1]=Math.random()*45;rainPositions[i*3+2]=(Math.random()-.5)*90;}
+const rainGeometry=new THREE.BufferGeometry();rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
+const rainMaterial=new THREE.PointsMaterial({color:0xb8d9f0,size:isMobile?.075:.11,transparent:true,opacity:.62});
+const rainPoints=new THREE.Points(rainGeometry,rainMaterial);rainPoints.visible=false;scene.add(rainPoints);
+function cycleWorldTime(){worldTimeMode=(worldTimeMode+1)%3;const names=['DIA','PÔR DO SOL','NOITE'];document.getElementById('timeBtn').textContent=names[worldTimeMode];say('Horário alterado: '+names[worldTimeMode]+'.');}
+function toggleWeather(){weatherMode=weatherMode==='clear'?'rain':'clear';rainPoints.visible=weatherMode==='rain';document.getElementById('weatherBtn').textContent=weatherMode==='rain'?'CHUVA ON':'CLIMA';say(weatherMode==='rain'?'Começou a chover.':'A chuva parou.');}
+document.getElementById('timeBtn').onclick=cycleWorldTime;document.getElementById('weatherBtn').onclick=toggleWeather;
+function updateEnvironment(dt){
+ const target=worldTimeMode===0?skyDay:worldTimeMode===1?skySunset:skyNight;
+ scene.background.lerp(target,Math.min(1,dt*.35));scene.fog.color.lerp(target,Math.min(1,dt*.35));
+ const light=worldTimeMode===0?2.2:worldTimeMode===1?1.15:.32;sun.intensity=THREE.MathUtils.damp(sun.intensity,light,1.8,dt);
+ hemi.intensity=THREE.MathUtils.damp(hemi.intensity,worldTimeMode===2?.42:worldTimeMode===1?1.2:2,1.8,dt);
+ if(weatherMode==='rain'){const a=rainGeometry.attributes.position;const focus=playerMode==='foot'?playerCharacter.position:bike.position;for(let i=0;i<rainCount;i++){let j=i*3;a.array[j]+=Math.sin(i)*dt*.8;a.array[j+1]-=dt*24;if(a.array[j+1]<0){a.array[j+1]=35+Math.random()*10;a.array[j]= (Math.random()-.5)*90;a.array[j+2]=(Math.random()-.5)*90;} }a.needsUpdate=true;rainPoints.position.set(focus.x,0,focus.z);}
+}
+
 function startEngineAudio(){try{if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineFilter=audioCtx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=380;engineGain=audioCtx.createGain();engineGain.gain.value=0;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start()}if(audioCtx.state==='suspended')audioCtx.resume()}catch{}}
 function updateEngineAudio(){if(!audioCtx||!engineOsc)return;const active=playing&&playerMode==='bike';const throttle=keys['w']||keys['arrowup']||touch.gas;const freq=active?48+speed*7.2+(throttle?28:0):38;engineOsc.frequency.setTargetAtTime(freq,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(active?Math.min(.045,.012+speed*.00055+(throttle?.012:0)):0,audioCtx.currentTime,.12)}
 function enterGame(){playing=true;startEngineAudio();showScreen('mainMenu');document.getElementById('mainMenu').classList.add('hidden');document.getElementById('pauseMenu').classList.add('hidden');}
@@ -511,7 +536,20 @@ document.getElementById('buyUpgrade').onclick=()=>{if(save.upgrade){say('Sua mel
 document.getElementById('stealBtn').onclick=()=>{if(save.mission==='evento'){say('O evento de moto já está ativo. Vá ao marcador amarelo.');return}save.heat=Math.min(5,save.heat+2);save.mission='evento';if(!eventMarker){eventMarker=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,.35,20),new THREE.MeshBasicMaterial({color:0xffc52e}));eventMarker.position.set(30,.3,40);scene.add(eventMarker)}say('EVENTO ARCADE: vá ao marcador amarelo e conclua o desafio fictício.');persist()};
 document.getElementById('chopBtn').onclick=()=>{if(save.mission!=='evento'){say('Primeiro inicie o evento PEGAR MOTO.');return}if(Math.abs(bike.position.x-30)<35&&Math.abs(bike.position.z-40)<45){if(eventMarker){scene.remove(eventMarker);eventMarker=null}const reward=260;save.money+=reward;save.rep+=1;save.jobs+=1;save.heat=Math.max(0,save.heat-1);save.mission=null;persist();say('Evento concluído! Recompensa fictícia: R$ 260.')}else say('Ponto de desmanche fictício: aproxime-se da área marcada perto do bairro industrial.');};
 document.getElementById('checkpointBtn').onclick=()=>{checkpointActive=true;say('BLITZ DE EVENTO: reduza a velocidade para menos de 10 km/h e pare para concluir a inspeção.');};
-document.getElementById('mapBtn').onclick=()=>{say('MAPA: cidade ao norte e centro; bairros nos cruzamentos; interior e estradas ao sul. Marcador azul = entrega.');};
+document.getElementById('mapBtn').onclick=()=>{const m=document.getElementById('miniMap');if(m){m.classList.toggle('mapVisible');drawMiniMap();say(m.classList.contains('mapVisible')?'Minimapa aberto.':'Minimapa fechado.');}};
+
+// Compact minimap for navigation. It draws only nearby road geometry and the player's location.
+function drawMiniMap(){
+ const canvas=document.getElementById('miniMap');if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;
+ const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2,scale=.105;ctx.clearRect(0,0,w,h);
+ ctx.fillStyle='rgba(4,13,22,.9)';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#718493';ctx.lineWidth=3;
+ for(const x of [-1120,-260,-190,-120,-50,0,50,120,190,260,1120]){const px=cx+(x-(playerMode==='foot'?playerCharacter.position.x:bike.position.x))*scale;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,h);ctx.stroke();}
+ for(const z of [-1120,-300,-210,-120,0,120,240,330,1120]){const pz=cy+(z-(playerMode==='foot'?playerCharacter.position.z:bike.position.z))*scale;ctx.beginPath();ctx.moveTo(0,pz);ctx.lineTo(w,pz);ctx.stroke();}
+ ctx.fillStyle='#28c9ff';ctx.beginPath();ctx.arc(cx,cy,5,0,Math.PI*2);ctx.fill();
+ if(missionTarget){const p=playerMode==='foot'?playerCharacter.position:bike.position;ctx.fillStyle='#31d6ff';ctx.beginPath();ctx.arc(cx+(missionTarget.x-p.x)*scale,cy+(missionTarget.z-p.z)*scale,4,0,Math.PI*2);ctx.fill();}
+ ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.strokeRect(1,1,w-2,h-2);
+}
+
 function toggleVehicleMode(){
  if(transition)return;
  if(playerMode==='bike'){
@@ -553,6 +591,7 @@ document.getElementById('logoutBtn').onclick=()=>{authToken='';authUser=null;ses
 refreshCareer();renderVehicleList();renderProperties();const initialVehicle=vehicleCatalog.find(v=>v.name===(save.vehicle||'Street 160'));if(initialVehicle?.asset)attachExternalVehicleModel(bike,initialVehicle.asset,'moto');applyRiderStyle();{const skins=[0xb98261,0x8e5b3f,0xdeb18a,0x70452f],hairColors=[0x211b18,0x49301f,0x171717,0x765338];playerCharacter.userData.skin.color.setHex(skins[(save.skin||0)%4]);playerCharacter.userData.hair.color.setHex(hairColors[(save.hair||0)%4]);}document.getElementById('transmissionBtn').textContent=save.gearMode;document.getElementById('hud').classList.toggle('compact',!!save.compactHud);document.getElementById('editHud').textContent=save.compactHud?'HUD NORMAL':'EDITAR HUD';updateVehicleUI();updateModeUI();if(save.vehicle&&save.vehicle!=='Street 160'&&owned.has(save.vehicle))swapVehicle(save.vehicle);
 function update(dt,now){
  updateEngineAudio();
+ updateEnvironment(dt);
  if(!playing)return;
  interactCooldown=Math.max(0,interactCooldown-dt);
  const gas=keys['w']||keys['arrowup']||touch.gas,brake=keys['s']||keys['arrowdown']||touch.brake;
@@ -587,8 +626,9 @@ function update(dt,now){
   const gearLimit=gearMax[gear];const enginePower=(save.engine>=2?23:18)*(clutchHeld?.15:1);speed=THREE.MathUtils.clamp(speed+(gas&&save.fuel>0?enginePower+save.upgrade*3:0)-(brake?34:0)-(!gas?4:0),0,Math.min(bike.userData.max||48,gearLimit/3.6));if(gas&&speed>0&&save.fuel>0)save.fuel=Math.max(0,save.fuel-dt*.035);rpm=clutchHeld?4500:Math.min(9500,1100+speed*105/Math.max(1,gear)+(gas?900:0));if(keys['q']){shift(-1);keys['q']=false}updateVehicleUI();
   steer=THREE.MathUtils.damp(steer,(left?1:0)-(right?1:0),5,dt);
   const rider=bike.userData.rider;if(rider){const lean=-steer*.32;rider.group.rotation.z=THREE.MathUtils.damp(rider.group.rotation.z,lean,.12,dt);rider.head.rotation.z=THREE.MathUtils.damp(rider.head.rotation.z,-lean*.25,.1,dt);for(const part of rider.limbs){if(part.shoulder){part.shoulder.rotation.x=-.08+Math.sin(now/260)*.018;part.shoulder.rotation.z=part.side*-.04-steer*.08;part.elbow.rotation.x=.05+Math.sin(now/300)*.02}else if(part.hip){part.hip.rotation.x=Math.sin(now/260)*.025;part.knee.rotation.x=Math.sin(now/260)*.035}}}
-  bike.rotation.y+=steer*dt*(.4+speed*.018);bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,-steer*.25,.1,dt);if(bike.userData.wheels)for(const wheel of bike.userData.wheels)wheel.rotation.x+=speed*dt/.43;bike.position.x-=Math.sin(bike.rotation.y)*speed*dt;bike.position.z-=Math.cos(bike.rotation.y)*speed*dt;
-  bike.position.x=THREE.MathUtils.clamp(bike.position.x,-950,950);bike.position.z=THREE.MathUtils.clamp(bike.position.z,-950,950);
+  bike.rotation.y+=steer*dt*(.4+speed*.018);bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,-steer*.25,.1,dt);
+  const wheelieActive=(keys['x']||touch.wheelie)&&speed>4&&bike.userData.type!=='car';bike.rotation.x=THREE.MathUtils.damp(bike.rotation.x,wheelieActive?.24:0,5,dt);if(bike.userData.wheels)for(const wheel of bike.userData.wheels)wheel.rotation.x+=speed*dt/.43;bike.position.x-=Math.sin(bike.rotation.y)*speed*dt;bike.position.z-=Math.cos(bike.rotation.y)*speed*dt;
+  bike.position.x=THREE.MathUtils.clamp(bike.position.x,-2450,2450);bike.position.z=THREE.MathUtils.clamp(bike.position.z,-2450,2450);
   for(const c of buildingColliders){if(Math.abs(bike.position.x-c.x)<c.w/2+1.2&&Math.abs(bike.position.z-c.z)<c.d/2+1.5){bike.position.x-=Math.sin(bike.rotation.y)*speed*dt*1.8;bike.position.z-=Math.cos(bike.rotation.y)*speed*dt*1.8;speed*=.35;}}
   for(const t of traffic){if(Math.abs(bike.position.x-t.obj.position.x)<(bike.userData.type==='car'?2.4:1.8)&&Math.abs(bike.position.z-t.obj.position.z)<2.8){speed*=.25;save.heat=Math.min(5,save.heat+1);say('Colisão! Você perdeu velocidade.');}}
  }
@@ -604,6 +644,7 @@ function update(dt,now){
  const offset=follow.clone().applyAxisAngle(new THREE.Vector3(0,1,0),focus.rotation.y);
  const target=focus.position.clone().add(offset);camera.position.lerp(target,.12);camera.lookAt(focus.position.x,focus.position.y+(playerMode==='foot'?1.15:1.2),focus.position.z-(playerMode==='foot'?0:1));
  document.querySelector('#speed').innerHTML=playerMode==='foot'?'A PÉ <small>'+Math.round(footSpeed*3.6)+' KM/H</small>':Math.round(speed*3.6)+' <small>KM/H</small>';
+ if(document.getElementById('miniMap')?.classList.contains('mapVisible')){environmentTick++;if(environmentTick%6===0)drawMiniMap();}
  if(ws&&ws.readyState===1&&now-lastNetSend>100){lastNetSend=now;ws.send(JSON.stringify({type:'move',x:focus.position.x,z:focus.position.z,rot:focus.rotation.y,mode:playerMode==='foot'?'foot':'bike'}));}
 }
 let prev=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.04);prev=now;update(dt,now);renderer.render(scene,camera)}requestAnimationFrame(loop);

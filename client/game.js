@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
 
 const canvas=document.querySelector('#game');
 const isMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -315,7 +316,32 @@ function makeBike(color=0xc91e2b,style='street'){
  g.userData.rider={group:rider,head,limbs,torso,jacket,pants,helmet,visor,accent};
  g.traverse(o=>{if(o.isMesh){o.castShadow=!isMobile;o.receiveShadow=!isMobile}});return g;
 }
-let bike=makeBike();scene.add(bike);bike.position.set(0,0,8);
+const gltfLoader=new GLTFLoader();
+const gltfCache=new Map();
+function attachExternalVehicleModel(target,asset,type='moto'){
+ if(!asset||!target)return;
+ if(!gltfCache.has(asset)){
+  gltfCache.set(asset,new Promise((resolve,reject)=>gltfLoader.load('/models/'+asset+'.glb',g=>resolve(g.scene),undefined,reject)));
+ }
+ gltfCache.get(asset).then(source=>{
+  if(bike!==target||target.parent!==scene)return;
+  const keep=target.userData.rider?.group||target.userData.driver;
+  target.children.forEach(child=>{if(child!==keep)child.visible=false});
+  const visual=source.clone(true);
+  const rawBounds=new THREE.Box3().setFromObject(visual);
+  const rawSize=rawBounds.getSize(new THREE.Vector3());
+  const longest=Math.max(rawSize.x,rawSize.z,.001);
+  visual.scale.setScalar((type==='car'?4.1:1.9)/longest);
+  visual.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(visual);
+  const center=bounds.getCenter(new THREE.Vector3());
+  visual.position.set(-center.x,-bounds.min.y,-center.z);
+  visual.traverse(o=>{if(o.isMesh){o.castShadow=!isMobile;o.receiveShadow=!isMobile}});
+  target.add(visual);
+  target.userData.externalModel=true;
+ }).catch(err=>{gltfCache.delete(asset);console.warn('Modelo GLB não carregou; mantendo modelo interno:',asset,err);});
+}
+let bike=makeBike();scene.add(bike);bike.position.set(0,0,8);bike.userData.name='Street 160';
 const playerCharacter=makePlayerCharacter();scene.add(playerCharacter);playerCharacter.visible=false;
 let playerMode='bike',transition=null,footSpeed=0,jumpVelocity=0,interactCooldown=0;
 let speed=0,steer=0,camMode=0,quality=1,playing=false;
@@ -367,6 +393,19 @@ const vehicleCatalog=[
  ['Kawasaki Z400',0x55a83b,190,14500,'street'],['Kawasaki Z900',0x58a63b,245,28500,'street'],['Kawasaki ZX-6R',0x4a9b36,260,31000,'sport'],['Kawasaki Versys 650',0x65a345,200,24000,'xre'],['Suzuki GSX-R 750',0x1c5c9e,270,27000,'sport'],['Suzuki V-Strom 650',0x9d2d2d,195,22000,'xre'],['Ducati Panigale V4',0xc3262e,315,65000,'sport'],['Ducati Monster',0xc3262e,230,42000,'street'],['Triumph Tiger 900',0x777b72,210,39000,'xre'],['Royal Enfield Classic 350',0x294b35,120,11500,'street'],['Royal Enfield Himalayan',0x777b72,145,14500,'trail'],['Harley-Davidson Iron 883',0x242424,175,33000,'street'],['BMW R 1250 GS',0x2d70a5,220,52000,'xre'],['BMW M 1000 RR',0xe8e8e8,310,72000,'s1000rr'],['KTM Duke 390',0xe87524,175,16500,'street'],['KTM 1290 Super Duke',0xe87524,260,39000,'street'],['Shineray XY 50',0xc52b31,70,1800,'pop'],['Shineray Jet 125',0x222831,105,3200,'biz']].map(v=>({name:v[0],type:'moto',color:v[1],max:v[2],price:v[3],style:v[4]})),
  {name:'Hatch esportivo',type:'car',color:0xb72d31,max:170,price:1800},{name:'Sedã turbo',type:'car',color:0x2e6b9e,max:195,price:2800},{name:'Picape 4x4',type:'car',color:0x777b72,max:155,price:3200},{name:'Skyline R34 (inspirado)',type:'car',color:0x2864b7,max:230,price:6500},{name:'Cupê clássico',type:'car',color:0xc6a13a,max:180,price:2400}
 ];
+
+const externalVehicleAssets={
+ 'Street 160':'red-commuter-motorcycle','Trail 300':'adventure-touring-motorcycle',
+ 'Naked 500':'naked-street-motorcycle','Esportiva 600':'blue-sport-bike-motorcycle',
+ 'Racing 1000':'blue-sport-bike-motorcycle','Enduro 250':'orange-dirt-bike',
+ 'Street 250':'red-commuter-motorcycle','Touring 700':'touring-motorcycle',
+ 'Supermoto 450':'orange-dirt-bike','Cafe Racer 400':'cafe-racer-motorcycle',
+ 'Scooter 150':'modern-commuter-scooter','Big Trail 800':'adventure-touring-motorcycle',
+ 'Naked 300':'naked-street-motorcycle','Drag 900':'sport-motorcycle',
+ 'Hatch esportivo':'blue-hatchback-car','Sedã turbo':'silver-sedan-car',
+ 'Skyline R34 (inspirado)':'red-sports-car','Cupê clássico':'supercar'
+};
+vehicleCatalog.forEach(v=>{v.asset=externalVehicleAssets[v.name]||null});
 const owned=new Set(save.owned||['Street 160']);
 const propertyCatalog=[
  {id:'starter',name:'Casa Inicial',price:0,description:'Casa simples gratuita para todo piloto que está começando, com quarto, sala e vaga para uma moto.'},
@@ -392,7 +431,7 @@ function makeCarModel(color){const g=new THREE.Group();box(g,0,.72,0,2.05,.72,4.
  for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.34,3,6),cloth);arm.position.set(side*.27,.48,.25);arm.rotation.x=-.9;arm.rotation.z=side*.28;driver.add(arm)}
  g.userData.driver=driver;g.traverse(o=>{if(o.isMesh){o.castShadow=!isMobile;o.receiveShadow=!isMobile}});return g}
 function renderVehicleList(){const el=document.getElementById('vehiclePanel');if(!el)return;el.innerHTML='';vehicleCatalog.forEach(v=>{const has=owned.has(v.name)||v.name==='Street 160';const row=document.createElement('div');row.className='vehicleItem';const label=document.createElement('span');label.textContent=(v.type==='moto'?'🏍 ':'🚗 ')+v.name+' · '+v.max+' km/h'+(has?'':' · R$ '+v.price);const btn=document.createElement('button');btn.textContent=has?'USAR':'COMPRAR';btn.onclick=()=>{if(has){swapVehicle(v.name);return}if(save.money<v.price){say('Saldo insuficiente.');return}save.money-=v.price;owned.add(v.name);persist();swapVehicle(v.name)};row.append(label,btn);el.append(row)})}
-function swapVehicle(name){const v=vehicleCatalog.find(x=>x.name===name);if(!v)return;const old=bike.position.clone();scene.remove(bike);bike=v.type==='moto'?makeBike(v.color,v.style||'street'):makeCarModel(v.color);scene.add(bike);bike.position.copy(old);bike.userData.max=v.max/3.6;bike.userData.type=v.type;bike.userData.name=v.name;save.vehicle=v.name;applyRiderStyle();persist();say(v.name+' selecionado.');renderVehicleList()}
+function swapVehicle(name){const v=vehicleCatalog.find(x=>x.name===name);if(!v)return;const old=bike.position.clone();scene.remove(bike);bike=v.type==='moto'?makeBike(v.color,v.style||'street'):makeCarModel(v.color);scene.add(bike);bike.position.copy(old);bike.userData.max=v.max/3.6;bike.userData.type=v.type;bike.userData.name=v.name;if(v.asset)attachExternalVehicleModel(bike,v.asset,v.type);save.vehicle=v.name;applyRiderStyle();persist();say(v.name+' selecionado.');renderVehicleList()}
 let missionTarget=null,missionTimer=0,checkpointActive=false,eventMarker=null;
 let gear=1,rpm=1200,clutchHeld=false,raceTarget=null,raceTimer=0;const gearMax=[0,40,75,115,160,225,340];
 function updateVehicleUI(){document.getElementById('gear').textContent=save.gearMode==='AUTO'?'A':gear;document.getElementById('rpm').textContent=Math.round(rpm).toLocaleString('pt-BR');document.getElementById('fuel').textContent=Math.floor(save.fuel)}
@@ -459,7 +498,7 @@ async function loginOrRegister(mode){const email=document.getElementById('authEm
 document.getElementById('loginBtn').onclick=()=>loginOrRegister('login');document.getElementById('registerBtn').onclick=()=>loginOrRegister('register');
 document.getElementById('logoutBtn').onclick=()=>{authToken='';authUser=null;sessionStorage.removeItem('mrlAuthToken');if(ws){ws.close();ws=null}showScreen('authScreen');setAuthMessage('Você saiu da conta.')};
 (async()=>{if(authToken){try{const r=await fetch(apiBase()+'/api/me',{headers:{Authorization:'Bearer '+authToken}});const d=await r.json();if(!r.ok)throw new Error();applySignedIn(d.user)}catch{authToken='';sessionStorage.removeItem('mrlAuthToken');showScreen('authScreen');setAuthMessage('Entre novamente para continuar.')}}else showScreen('authScreen')})();
-refreshCareer();renderVehicleList();renderProperties();applyRiderStyle();{const skins=[0xb98261,0x8e5b3f,0xdeb18a,0x70452f],hairColors=[0x211b18,0x49301f,0x171717,0x765338];playerCharacter.userData.skin.color.setHex(skins[(save.skin||0)%4]);playerCharacter.userData.hair.color.setHex(hairColors[(save.hair||0)%4]);}document.getElementById('transmissionBtn').textContent=save.gearMode;document.getElementById('hud').classList.toggle('compact',!!save.compactHud);document.getElementById('editHud').textContent=save.compactHud?'HUD NORMAL':'EDITAR HUD';updateVehicleUI();updateModeUI();if(save.vehicle&&save.vehicle!=='Street 160'&&owned.has(save.vehicle))swapVehicle(save.vehicle);
+refreshCareer();renderVehicleList();renderProperties();const initialVehicle=vehicleCatalog.find(v=>v.name===(save.vehicle||'Street 160'));if(initialVehicle?.asset)attachExternalVehicleModel(bike,initialVehicle.asset,'moto');applyRiderStyle();{const skins=[0xb98261,0x8e5b3f,0xdeb18a,0x70452f],hairColors=[0x211b18,0x49301f,0x171717,0x765338];playerCharacter.userData.skin.color.setHex(skins[(save.skin||0)%4]);playerCharacter.userData.hair.color.setHex(hairColors[(save.hair||0)%4]);}document.getElementById('transmissionBtn').textContent=save.gearMode;document.getElementById('hud').classList.toggle('compact',!!save.compactHud);document.getElementById('editHud').textContent=save.compactHud?'HUD NORMAL':'EDITAR HUD';updateVehicleUI();updateModeUI();if(save.vehicle&&save.vehicle!=='Street 160'&&owned.has(save.vehicle))swapVehicle(save.vehicle);
 function update(dt,now){
  updateEngineAudio();
  if(!playing)return;

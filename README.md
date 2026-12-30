@@ -141,3 +141,12 @@ A quantidade do catálogo acompanha os modelos distintos realmente presentes em 
 - O workflow executa teste de integração de saúde do servidor, cadastro, autenticação, bloqueio de acesso sem sessão e gravação/leitura do progresso na nuvem.
 
 **Limitação:** o salvamento em nuvem depende do servidor publicado e de armazenamento persistente. O teste automatizado não confirma estabilidade de hospedagem nem teste visual no navegador ou em Android.
+
+## Distrito da comunidade e vielas (30/12/2026)
+- Adicionado um bairro fictício denso em área própria do mapa, conectado ao anel viário.
+- Malha de ruas estreitas e vielas contínuas dimensionadas para circulação de motocicletas.
+- Casas de vários pavimentos com fachadas variadas, portas, janelas gradeadas, marquises, varandas, escadas externas, caixas d'água, antenas e anexos de cobertura.
+- Postes, iluminação de vielas, fiação aérea e pequenos espaços comunitários.
+- A área utiliza o sistema de perseguição policial já existente no jogo; a circulação por vielas faz parte da navegação fictícia do mapa.
+
+**Estado real:** esta entrega acrescenta geometria procedural detalhada, mas ainda não substitui assets PBR de alta qualidade, materiais fotográficos, personagens realistas ou teste visual em Android. A conclusão visual e de jogabilidade exige validação no navegador e no aparelho.

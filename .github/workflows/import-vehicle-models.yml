@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - ".github/workflows/import-vehicle-models.yml"
+      - "scripts/download-vehicle-models.js"
   workflow_dispatch:
 
 permissions:

@@ -15,7 +15,6 @@ const SLUGS=[
   "cafe-racer-motorcycle",
   "modern-commuter-scooter",
   "adventure-touring-motorcycle",
-  "sport-motorcycle",
   "cyberpunk-motorcycle",
   "mint-green-retro-scooter",
   "black-moped",

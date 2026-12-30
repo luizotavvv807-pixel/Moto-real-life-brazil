@@ -575,7 +575,7 @@ function interactNearby(){
  if(nearest){nearest.userData.talkTime=3.2;nearest.userData.phase=0;nearest.userData.greeted=(nearest.userData.greeted||0)+1;nearest.rotation.y=Math.atan2(playerCharacter.position.x-nearest.position.x,nearest.position.z-playerCharacter.position.z);say(nearest.userData.greeted%3===0?'Morador: Bom passeio!':'Você cumprimentou um morador.');}
  else say('Não há ninguém perto para conversar.');interactCooldown=1.2;
 }
-function updateModeUI(){const foot=playerMode==='foot';const b=document.getElementById('modeBtn');if(b)b.textContent=foot?'SUBIR NA MOTO':'DESCER';document.getElementById('hint').textContent=foot?'WASD • SHIFT: CORRER • ESPAÇO: PULAR • E: SUBIR':'WASD / SETAS • E: DESCER';document.getElementById('gearBox').style.display=foot?'none':'block';document.getElementById('shiftControls').style.display=foot?'none':'flex';document.getElementById('gas').textContent=foot?'FRENTE':'ACELERAR';document.getElementById('brake').textContent=foot?'TRÁS':'FREIO';}
+function updateModeUI(){const foot=playerMode==='foot';const b=document.getElementById('modeBtn');if(b)b.textContent=foot?'SUBIR NA MOTO':'DESCER';document.getElementById('hint').textContent=foot?'WASD • SHIFT: CORRER • ESPAÇO: PULAR • E: SUBIR':'WASD / SETAS • X: GRAU • E: DESCER';document.getElementById('gearBox').style.display=foot?'none':'block';document.getElementById('shiftControls').style.display=foot?'none':'flex';document.getElementById('gas').textContent=foot?'FRENTE':'ACELERAR';document.getElementById('brake').textContent=foot?'TRÁS':'FREIO';}
 
 // Account session: the server authenticates users; the browser never decides admin privileges.
 let authToken=sessionStorage.getItem('mrlAuthToken')||'';let authUser=null;

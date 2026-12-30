@@ -56,6 +56,34 @@ async function authRoutes(req,res,url) {
 }
 const PUBLIC_DIR = path.resolve(__dirname, '../client');
 const MIME = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon'};
+const MODEL_ASSETS = new Set([
+ 'blue-sport-bike-motorcycle','naked-street-motorcycle','adventure-touring-motorcycle',
+ 'cafe-racer-motorcycle','modern-commuter-scooter','orange-dirt-bike',
+ 'red-commuter-motorcycle','sport-motorcycle','touring-motorcycle',
+ 'blue-hatchback-car','silver-sedan-car','red-sports-car','supercar','blue-pickup-truck'
+]);
+const modelCacheDir = path.join(DATA_DIR, 'models');
+fs.mkdirSync(modelCacheDir, { recursive: true });
+async function serveModel(req,res,url){
+ if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,{'Allow':'GET, HEAD'});return res.end();}
+ const match=url.pathname.match(/^\\/models\\/([a-z0-9-]+)\\.glb$/);
+ if(!match||!MODEL_ASSETS.has(match[1])){res.writeHead(404);return res.end('Modelo não encontrado.');}
+ const slug=match[1],file=path.join(modelCacheDir,slug+'.glb');
+ try{
+  let data;
+  try{data=fs.readFileSync(file)}catch{
+   const upstream=await fetch('https://mint.gg/free-3d-models/download/'+slug+'.glb',{redirect:'follow',headers:{'User-Agent':'MotoVidaRealBrasil/1.0'}});
+   if(!upstream.ok)throw new Error('Origem respondeu '+upstream.status);
+   const type=upstream.headers.get('content-type')||'';
+   if(!type.includes('model/gltf-binary')&&!type.includes('application/octet-stream'))throw new Error('Origem não retornou GLB ('+type+').');
+   const buffer=Buffer.from(await upstream.arrayBuffer());
+   if(buffer.length<20||buffer.length>15000000||buffer.toString('ascii',0,4)!=='glTF')throw new Error('Arquivo GLB inválido ou fora do limite.');
+   fs.writeFileSync(file,buffer);data=buffer;
+  }
+  res.writeHead(200,{'Content-Type':'model/gltf-binary','Content-Length':data.length,'X-Content-Type-Options':'nosniff','Cache-Control':'public, max-age=31536000'});
+  if(req.method==='HEAD')return res.end();res.end(data);
+ }catch(err){console.error('Falha ao obter modelo 3D',slug,err.message);res.writeHead(502,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});res.end('Modelo 3D temporariamente indisponível.');}
+}
 function serveStatic(req,res,url){
  if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,{'Allow':'GET, HEAD'});return res.end();}
  let pathname;try{pathname=decodeURIComponent(url.pathname)}catch{return json(res,400,{error:'Caminho inválido.'});}
@@ -67,7 +95,7 @@ function serveStatic(req,res,url){
   if(req.method==='HEAD')return res.end();fs.createReadStream(file).pipe(res);
  });
 }
-const server = http.createServer((req,res)=>{const url=new URL(req.url,'http://localhost');if(url.pathname.startsWith('/api/')) return authRoutes(req,res,url).catch(()=>json(res,500,{error:'Erro interno do servidor.'}));return serveStatic(req,res,url);});
+const server = http.createServer((req,res)=>{const url=new URL(req.url,'http://localhost');if(url.pathname.startsWith('/models/')) return serveModel(req,res,url);if(url.pathname.startsWith('/api/')) return authRoutes(req,res,url).catch(()=>json(res,500,{error:'Erro interno do servidor.'}));return serveStatic(req,res,url);});
 const wss = new WebSocket.Server({ noServer:true, maxPayload:2048, perMessageDeflate:false }); const players = new Map();
 function broadcast(data,exclude){const msg=JSON.stringify(data);for(const [id,p] of players){if(id!==exclude&&p.ws.readyState===WebSocket.OPEN)p.ws.send(msg)}}
 server.on('upgrade',(req,socket,head)=>{const url=new URL(req.url,'http://localhost');const payload=verify(url.searchParams.get('token'));const user=payload&&users.find(u=>u.id===payload.sub);if(!user){socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');socket.destroy();return;}wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req,user));});

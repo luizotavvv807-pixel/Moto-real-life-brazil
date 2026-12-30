@@ -401,8 +401,8 @@ const externalVehicleAssets={
  'Street 250':'red-commuter-motorcycle','Touring 700':'touring-motorcycle',
  'Supermoto 450':'orange-dirt-bike','Cafe Racer 400':'cafe-racer-motorcycle',
  'Scooter 150':'modern-commuter-scooter','Big Trail 800':'adventure-touring-motorcycle',
- 'Naked 300':'naked-street-motorcycle','Drag 900':'sport-motorcycle',
- 'Hatch esportivo':'blue-hatchback-car','Sedã turbo':'silver-sedan-car',
+ 'Naked 300':'naked-street-motorcycle','Drag 900':'red-sport-bike-motorcycle',
+ 'Hatch esportivo':'blue-hatchback-car','Sedã turbo':'silver-sedan-car','Picape 4x4':'blue-pickup-truck',
  'Skyline R34 (inspirado)':'red-sports-car','Cupê clássico':'supercar'
 };
 vehicleCatalog.forEach(v=>{v.asset=externalVehicleAssets[v.name]||null});

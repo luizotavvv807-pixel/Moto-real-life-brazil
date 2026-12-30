@@ -150,3 +150,12 @@ A quantidade do catálogo acompanha os modelos distintos realmente presentes em 
 - A área utiliza o sistema de perseguição policial já existente no jogo; a circulação por vielas faz parte da navegação fictícia do mapa.
 
 **Estado real:** esta entrega acrescenta geometria procedural detalhada, mas ainda não substitui assets PBR de alta qualidade, materiais fotográficos, personagens realistas ou teste visual em Android. A conclusão visual e de jogabilidade exige validação no navegador e no aparelho.
+
+
+## Atualização visual do distrito da comunidade (30/12/2026)
+- Fachadas do bairro receberam texturas procedurais de reboco com variação de pintura, manchas e relevo sutil.
+- Vielas receberam detalhes adicionais de fachada: venezianas, toldos, varais, antenas, condensadoras e caixas técnicas.
+- Ruas ganharam sarjetas, tampas de drenagem, remendos de asfalto, placas comerciais e iluminação local para cenas noturnas.
+- A malha de ruas e becos continua dimensionada para circulação de motocicletas.
+
+**Verificação desta atualização:** o workflow do GitHub Actions executa verificação de sintaxe JavaScript, elementos obrigatórios da HUD, catálogo de motos e teste automatizado da API de contas/salvamento. Isso não substitui teste visual jogando no navegador ou em um aparelho Android. O projeto continua em desenvolvimento e ainda não é um jogo completo equivalente a GTA V; os cenários e personagens continuam sendo construídos com geometria e materiais procedurais.

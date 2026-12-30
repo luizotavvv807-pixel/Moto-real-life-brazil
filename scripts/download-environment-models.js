@@ -1,4 +1,5 @@
 'use strict';
+// Retry-safe import: workflow rebases before pushing downloaded binaries.
 const fs=require('fs');
 const path=require('path');
 const ASSETS=[

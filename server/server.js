@@ -123,15 +123,21 @@ function serveStatic(req,res,url){
 }
 const server = http.createServer((req,res)=>{const url=new URL(req.url,'http://localhost');if(url.pathname.startsWith('/models/')) return serveModel(req,res,url);if(url.pathname.startsWith('/api/')) return authRoutes(req,res,url).catch(()=>json(res,500,{error:'Erro interno do servidor.'}));return serveStatic(req,res,url);});
 const wss = new WebSocket.Server({ noServer:true, maxPayload:2048, perMessageDeflate:false }); const players = new Map();
+// Browser clients answer WebSocket ping frames automatically. Keep idle players connected
+// while still removing dead network sessions promptly. Short intervals are injectable in tests.
+const WS_HEARTBEAT_MS = Math.max(100, Number(process.env.WS_HEARTBEAT_MS) || 15000);
+const WS_TIMEOUT_MS = Math.max(WS_HEARTBEAT_MS * 2, Number(process.env.WS_TIMEOUT_MS) || 45000);
 function broadcast(data,exclude){const msg=JSON.stringify(data);for(const [id,p] of players){if(id!==exclude&&p.ws.readyState===WebSocket.OPEN)p.ws.send(msg)}}
 server.on('upgrade',(req,socket,head)=>{const url=new URL(req.url,'http://localhost');const payload=verify(url.searchParams.get('token'));const user=payload&&users.find(u=>u.id===payload.sub);if(!user){socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');socket.destroy();return;}wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req,user));});
 wss.on('connection', (ws,req,user) => {
  const id=crypto.randomBytes(6).toString('hex');
  const player={id,name:user.name,x:0,z:0,rot:0,mode:'bike',role:user.role,ws,lastMoveAt:0,lastSeen:Date.now()};
  players.set(id,player);
+ ws.on('pong',()=>{player.lastSeen=Date.now();});
  const publicPlayers=()=>[...players.values()].filter(p=>p.id!==id).map(({id,name,x,z,rot,mode})=>({id,name,x,z,rot,mode}));
  ws.send(JSON.stringify({type:'welcome',id,role:user.role,players:publicPlayers()}));
  ws.on('message',raw=>{
+  player.lastSeen=Date.now();
   let m;try{m=JSON.parse(raw.toString())}catch{return;}
   if(!m||typeof m!=='object')return;
   if(m.type==='join'){player.name=user.name;return;}
@@ -151,5 +157,5 @@ wss.on('connection', (ws,req,user) => {
  ws.on('error',()=>{players.delete(id);});
 });
 setInterval(()=>broadcast({type:'state',players:[...players.values()].map(({id,name,x,z,rot,mode})=>({id,name,x,z,rot,mode}))}),100);
-setInterval(()=>{const now=Date.now();for(const [id,p] of players){if(p.ws.readyState!==WebSocket.OPEN||now-p.lastSeen>45000){try{p.ws.terminate()}catch{}players.delete(id);broadcast({type:'left',id});}}},15000);
+setInterval(()=>{const now=Date.now();for(const [id,p] of players){if(p.ws.readyState!==WebSocket.OPEN||now-p.lastSeen>WS_TIMEOUT_MS){try{p.ws.terminate()}catch{}players.delete(id);broadcast({type:'left',id});continue;}try{p.ws.ping();}catch{try{p.ws.terminate()}catch{}players.delete(id);broadcast({type:'left',id});}}},WS_HEARTBEAT_MS);
 server.listen(PORT,()=>console.log('MOTO REAL LIFE server listening on '+PORT));

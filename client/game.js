@@ -554,6 +554,15 @@ function makePlayerCharacter(){
  g.traverse(o=>{if(o.isMesh){o.castShadow=!isMobile;o.receiveShadow=!isMobile}});return g;
 }
 const pedestrians=[];if(!isMobile||true){for(let i=0;i<(isMobile?6:12);i++){const side=i%2?1:-1,z=-150+i*48;const obj=makePedestrian(i);obj.position.set(side*(10.5+(i%3)*.7),0,z);obj.userData.routeSide=side;obj.userData.walkSpeed=.45+(i%3)*.12;scene.add(obj);pedestrians.push(obj)}}
+ // Moradores circulando nas ruas internas da comunidade, em rotas separadas do centro.
+ for(let i=0;i<(isMobile?4:8);i++){
+  const obj=makePedestrian(i+12),lane=[1405,1495,1585,1675][i%4];
+  obj.position.set(lane,0,-670+(i%4)*78);
+  obj.userData.communityRoute=true;obj.userData.routeDirection=i%2?1:-1;
+  obj.userData.walkSpeed=.32+(i%3)*.09;
+  obj.rotation.y=obj.userData.routeDirection>0?0:Math.PI;
+  scene.add(obj);pedestrians.push(obj);
+ }
 function makeBike(color=0xc91e2b,style='street'){
  const g=new THREE.Group();
  const wheelMat=rubber;g.userData.wheels=[];
@@ -1096,7 +1105,7 @@ function update(dt,now){
   checkpointActive=false;document.getElementById('checkpointBtn').textContent='BLITZ';save.rep+=1;persist();say('Fiscalização concluída. Você parou na blitz.');
  }
  if(save.heat>0&&Math.random()<dt*.025){save.heat--;persist();}
- pedestrians.forEach(p=>{const u=p.userData;u.talkTime=Math.max(0,(u.talkTime||0)-dt);if(u.talkTime>0){u.phase+=dt*2;p.rotation.y=THREE.MathUtils.damp(p.rotation.y,Math.atan2((playerMode==='foot'?playerCharacter.position.x:bike.position.x)-p.position.x,(playerMode==='foot'?playerCharacter.position.z:bike.position.z)-p.position.z),3,dt);u.walkLimbs.forEach((limb,i)=>{limb.rotation.x=i%2===0?-.12:0});if(u.walkLimbs[0])u.walkLimbs[0].rotation.z=Math.sin(now/90)*.55;}else{if(u.walkLimbs[0])u.walkLimbs[0].rotation.z=0;u.phase+=dt*u.walkSpeed*5;p.position.z+=dt*u.walkSpeed;if(p.position.z>410)p.position.z=-390;const swing=Math.sin(u.phase)*.52;u.walkLimbs.forEach((limb,i)=>{const arm=i<2;limb.rotation.x=(arm?-1:1)*(i%2===0?1:-1)*swing*(arm?.72:1);if(arm)limb.rotation.z=(i===0?1:-1)*.035;});p.position.y=.035+Math.abs(Math.sin(u.phase*2))*.035;}});
+ pedestrians.forEach(p=>{const u=p.userData;u.talkTime=Math.max(0,(u.talkTime||0)-dt);if(u.talkTime>0){u.phase+=dt*2;p.rotation.y=THREE.MathUtils.damp(p.rotation.y,Math.atan2((playerMode==='foot'?playerCharacter.position.x:bike.position.x)-p.position.x,(playerMode==='foot'?playerCharacter.position.z:bike.position.z)-p.position.z),3,dt);u.walkLimbs.forEach((limb,i)=>{limb.rotation.x=i%2===0?-.12:0});if(u.walkLimbs[0])u.walkLimbs[0].rotation.z=Math.sin(now/90)*.55;}else{if(u.walkLimbs[0])u.walkLimbs[0].rotation.z=0;u.phase+=dt*u.walkSpeed*5;p.position.z+=dt*u.walkSpeed*(u.communityRoute?(u.routeDirection||1):1);if(u.communityRoute){if(u.routeDirection>0&&p.position.z>-340)p.position.z=-700;if(u.routeDirection<0&&p.position.z<-700)p.position.z=-340;}else if(p.position.z>410)p.position.z=-390;const swing=Math.sin(u.phase)*.52;u.walkLimbs.forEach((limb,i)=>{const arm=i<2;limb.rotation.x=(arm?-1:1)*(i%2===0?1:-1)*swing*(arm?.72:1);if(arm)limb.rotation.z=(i===0?1:-1)*.035;});p.position.y=.035+Math.abs(Math.sin(u.phase*2))*.035;}});
  Object.values(others).forEach(o=>{if(o.target){o.bike.position.lerp(o.target,.22);o.avatar.position.lerp(o.target,.22);o.bike.rotation.y=THREE.MathUtils.damp(o.bike.rotation.y,o.rot,.2,dt);o.avatar.rotation.y=THREE.MathUtils.damp(o.avatar.rotation.y,o.rot,.2,dt);}const r=o.bike?.userData.rider;if(r){r.group.rotation.z=THREE.MathUtils.damp(r.group.rotation.z,0,.1,dt);for(const part of r.limbs){if(part.shoulder)part.shoulder.rotation.x=-.08+Math.sin(now/270)*.015;if(part.hip)part.hip.rotation.x=Math.sin(now/270)*.02}}if(o.avatar?.visible){const u=o.avatar.userData;u.phase+=dt*7;for(const part of u.limbs){if(part.kind==='leg')part.joint.rotation.x=Math.sin(u.phase)*(part.side===1?1:-1)*.35;}}});
  traffic.forEach(t=>{t.obj.position.z+=t.speed*dt*t.dir;if(t.obj.position.z>430)t.obj.position.z=-430;if(t.obj.position.z< -430)t.obj.position.z=430;for(const wheel of t.obj.userData.wheels||[])wheel.rotation.x+=t.speed*dt/.38;t.obj.rotation.y=t.dir>0?Math.PI:0;});
  const focus=playerMode==='foot'?playerCharacter:bike;const follow=playerMode==='foot'?new THREE.Vector3(0,3.6,6.5):[new THREE.Vector3(0,5,10),new THREE.Vector3(0,2.2,4.5),new THREE.Vector3(0,3.5,7)][camMode];

@@ -440,7 +440,10 @@ function attachExternalVehicleModel(target,asset,type='moto'){
   target.userData.externalModel=true;
  }).catch(err=>{gltfCache.delete(asset);console.warn('Modelo GLB não carregou; mantendo modelo interno:',asset,err);});
 }
-let bike=makeBike();scene.add(bike);bike.position.set(0,0,8);bike.userData.name='Street 160';
+let bike=makeBike();scene.add(bike);bike.position.set(0,0,8);bike.userData.name='Street 160';const personalBike=bike;
+const npcMotorcycles=[];let stolenMotorcycle=null;
+function createNpcMotorcycles(){const spots=[[18,-24],[-17,-72],[25,-132],[-24,-190]];spots.forEach((p,i)=>{const obj=makeBike([0x236fa8,0xc52b31,0x25282d,0x8b8f93][i],'street');obj.position.set(p[0],0,p[1]);obj.rotation.y=i%2?Math.PI:0;obj.userData.type='moto';obj.userData.name=['CG 160 do morador','Fazer do morador','Moto preta do morador','Moto urbana do morador'][i];obj.userData.npcCruise=true;obj.userData.npcBaseZ=p[1];obj.userData.npcPhase=i*1.7;obj.userData.npcSpeed=.65+i*.12;scene.add(obj);npcMotorcycles.push(obj)})}
+createNpcMotorcycles();
 const playerCharacter=makePlayerCharacter();scene.add(playerCharacter);playerCharacter.visible=false;
 let playerMode='bike',transition=null,footSpeed=0,jumpVelocity=0,interactCooldown=0;
 let speed=0,steer=0,camMode=0,quality=1,playing=false;
@@ -619,8 +622,34 @@ function startDelivery(){if(missionTarget){say('Você já tem uma entrega ativa.
 document.getElementById('jobBtn').onclick=startDelivery;document.getElementById('careerJob').onclick=startDelivery;
 document.getElementById('buyUpgrade').onclick=()=>{if(save.upgrade){say('Sua melhoria já foi comprada.');return}if(save.money<350){say('Saldo insuficiente: faltam R$ 350.');return}save.money-=350;save.upgrade=1;save.rep+=2;persist();say('Melhoria instalada! Aceleração aumentada.')};
 // Fictional, button-triggered arcade events; no real-world methods or instructions.
-document.getElementById('stealBtn').onclick=()=>{if(save.mission==='evento'){say('O evento de moto já está ativo. Vá ao marcador amarelo.');return}save.heat=Math.min(5,save.heat+2);save.mission='evento';if(!eventMarker){eventMarker=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,.35,20),new THREE.MeshBasicMaterial({color:0xffc52e}));eventMarker.position.set(30,.3,40);scene.add(eventMarker)}say('EVENTO ARCADE: vá ao marcador amarelo e conclua o desafio fictício.');persist()};
-document.getElementById('chopBtn').onclick=()=>{if(save.mission!=='evento'){say('Primeiro inicie o evento PEGAR MOTO.');return}if(Math.abs(bike.position.x-30)<35&&Math.abs(bike.position.z-40)<45){if(eventMarker){scene.remove(eventMarker);eventMarker=null}const reward=260;save.dirtyMoney+=reward;addBankHistory('Recompensa de evento',reward,'dirty');save.rep+=1;save.jobs+=1;save.heat=Math.max(0,save.heat-1);save.mission=null;persist();say('Evento concluído! Recompensa fictícia: R$ 260.')}else say('Ponto de desmanche fictício: aproxime-se da área marcada perto do bairro industrial.');};
+document.getElementById('stealBtn').onclick=()=>{
+ if(stolenMotorcycle){say('Você já está com uma moto do evento. Leve-a ao desmanche marcado no mapa.');return}
+ if(playerMode!=='foot'){say('Desça da sua moto primeiro e aproxime-se do motociclista a pé.');return}
+ let nearest=null,dist=13;
+ for(const candidate of npcMotorcycles){if(candidate.userData.stolen||!candidate.visible)continue;const d=playerCharacter.position.distanceTo(candidate.position);if(d<dist){dist=d;nearest=candidate}}
+ if(!nearest){say('Chegue perto de um NPC que esteja andando de moto.');return}
+ nearest.userData.npcCruise=false;nearest.userData.stolen=true;
+ if(nearest.userData.rider?.group)nearest.userData.rider.group.visible=false;
+ const rider=makePedestrian(20+npcMotorcycles.indexOf(nearest));rider.position.set(nearest.position.x+2,0,nearest.position.z+1.5);scene.add(rider);pedestrians.push(rider);
+ stolenMotorcycle=nearest;bike=nearest;playerCharacter.position.set(nearest.position.x+2.1,0,nearest.position.z+1.5);playerCharacter.rotation.y=nearest.rotation.y;
+ save.mission='moto-roubada';save.heat=Math.min(5,save.heat+1);
+ if(!eventMarker){eventMarker=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,.35,20),new THREE.MeshBasicMaterial({color:0xffa52e}));eventMarker.position.set(30,.3,40);scene.add(eventMarker)}
+ say('O NPC desceu da moto! Suba nela e leve-a até o marcador do DESMANCHE.');
+ updateModeUI();persist();
+};
+document.getElementById('chopBtn').onclick=()=>{
+ if(!stolenMotorcycle||save.mission!=='moto-roubada'){say('Primeiro pegue uma moto de um NPC para iniciar esse evento.');return}
+ const p=stolenMotorcycle.position;
+ if(Math.hypot(p.x-30,p.z-40)>13){say('Leve a moto roubada até o marcador do desmanche no mapa.');return}
+ const reward=350+Math.floor(Math.random()*251);
+ scene.remove(stolenMotorcycle);const idx=npcMotorcycles.indexOf(stolenMotorcycle);if(idx>=0)npcMotorcycles.splice(idx,1);
+ stolenMotorcycle=null;bike=personalBike;personalBike.visible=true;personalBike.userData.rider.group.visible=true;
+ bike.position.set(p.x+4,0,p.z+3);bike.rotation.y=0;scene.add(bike);
+ playerMode='foot';playerCharacter.visible=true;playerCharacter.position.set(bike.position.x+1.5,0,bike.position.z);playerCharacter.userData.anim='idle';
+ if(eventMarker){scene.remove(eventMarker);eventMarker=null}
+ save.dirtyMoney+=reward;addBankHistory('Moto fictícia desmanchada',reward,'dirty');save.rep+=1;save.jobs+=1;save.heat=Math.max(0,save.heat-1);save.mission=null;persist();updateModeUI();
+ say('Moto desmanchada no jogo! +'+bankFormat(reward)+' de dinheiro sujo.');
+};
 document.getElementById('checkpointBtn').onclick=()=>{
  if(!save.policeEnabled){say('Ative o sistema de viaturas nas configurações para usar a blitz.');return;}
  checkpointActive=!checkpointActive;
@@ -759,6 +788,7 @@ function update(dt,now){
  updateEngineAudio();
  updateEnvironment(dt);
  if(!playing)return;
+ npcMotorcycles.forEach((npc,i)=>{if(npc.userData.npcCruise&&!npc.userData.stolen){npc.userData.npcPhase+=dt*npc.userData.npcSpeed;npc.position.z=npc.userData.npcBaseZ+Math.sin(npc.userData.npcPhase)*7;npc.rotation.y=Math.sin(npc.userData.npcPhase*.5)*.08+(i%2?Math.PI:0);}});
  autosaveElapsed+=dt;
  if(autosaveElapsed>=5){autosaveElapsed=0;persist();}
  if(gpsTick++%12===0)updateGpsDisplay();

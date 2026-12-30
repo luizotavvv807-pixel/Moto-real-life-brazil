@@ -35,9 +35,9 @@ for(const z of [-210,-120,0,120,240]){
  for(let i=0;i<9;i++){const x=-5.2+i*1.3;box(scene,x,.012,z-5,.72,.025,3.4,lineMat);}
  box(scene,0,.014,z-8.2,11,.025,.22,lineMat);
 }
-for(const z of [-270,-90,90,270]){
- box(scene,0,.22,z,4,.42,2.1,mat(0x777d70));
- for(const x of [-1.1,0,1.1]){const shrub=new THREE.Mesh(new THREE.SphereGeometry(.52,7,6),mat(0x397248));shrub.position.set(x,.72,z);scene.add(shrub);}
+for(const z of [-270,-90,90,270])for(const side of [-1,1]){
+ const cx=side*15;box(scene,cx,.22,z,3.4,.42,2.1,mat(0x777d70));
+ for(const offset of [-.9,0,.9]){const shrub=new THREE.Mesh(new THREE.SphereGeometry(.48,7,6),mat(0x397248));shrub.position.set(cx+offset,.72,z);scene.add(shrub);}
 }
 // Curbs, road lamps and trees
 for(let z=-2280;z<2300;z+=64){

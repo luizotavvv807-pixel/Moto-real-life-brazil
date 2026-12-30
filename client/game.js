@@ -410,79 +410,38 @@ function connect(url,name){
 const SAVE_KEY='motoRealLifeBrazilSaveV2';
 let save={money:500,rep:0,jobs:0,upgrade:0,heat:0,mission:null,fuel:100,engine:1,vehicle:'Street 160',jacket:0,helmet:0,gearMode:'MANUAL',compactHud:false,properties:[]};
 try{save={...save,...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}}catch{}
-// Veículos low-poly: catálogo grande sem carregar modelos ou texturas pesadas.
+// Catálogo com um modelo 3D exclusivo por moto. Não reutilizar o mesmo GLB em motos diferentes.
 const vehicleCatalog=[
- ...[['Street 160',0xc92c32,115,0,'cg'],['Trail 300',0x3e8b58,130,180,'trail'],['Naked 500',0x246b9b,155,420,'street'],['Esportiva 600',0xe2e5e8,190,850,'sport'],['Custom 250',0x25282d,120,260,'street'],['Racing 1000',0xd7a52b,220,1600,'sport'],['Enduro 250',0x9a552e,125,300,'trail'],['Street 250',0x6c62a8,140,320,'fazer'],['Touring 700',0x4b9b9a,175,1100,'trail'],['Supermoto 450',0xd85b27,165,750,'trail'],['Cafe Racer 400',0x8c8c83,145,500,'street'],['Scooter 150',0x5d83c7,95,120,'biz'],['Big Trail 800',0x477d45,185,1400,'xre'],['Naked 300',0xc7c7c7,135,350,'factor'],['Drag 900',0x9b283b,205,1250,'sport'],['Kawasaki Ninja H2R',0x65b82e,320,18000,'h2r'],['BMW S1000RR',0xe7e9ec,305,16500,'s1000rr'],['Honda CG 160 Titan',0xc52b31,140,4200,'cg'],['Honda Biz 125',0xe8e8e8,110,3500,'biz'],['Honda XRE 300',0xd7d9dc,155,7200,'xre'],['Honda Bros 160',0xc52b31,135,5200,'bros'],['Yamaha Fazer FZ25',0x246b9b,150,6500,'fazer'],['Yamaha Factor 150',0x20252b,125,3900,'factor'],['Honda Pop 110i',0xe5e5e5,95,2400,'pop'],
- ['Yamaha MT-03',0x20252b,180,9800,'street'],['Yamaha MT-07',0x252a31,205,18500,'street'],['Yamaha MT-09',0x2876b9,225,26000,'street'],['Yamaha R3',0x1d3f91,185,12500,'sport'],['Yamaha R1',0x1b3f8c,299,29000,'sport'],['Yamaha Lander 250',0x32814b,145,8500,'trail'],['Yamaha Crosser 150',0x287a43,125,6100,'trail'],
- ['Honda CB 300F',0xd52b32,160,10500,'street'],['Honda CB 500F',0x252a31,185,17000,'street'],['Honda Hornet 600',0xc62b2b,225,21000,'street'],['Honda CBR 650R',0xc52b31,240,26000,'sport'],['Honda Africa Twin',0x9d2525,210,36000,'xre'],['Honda Sahara 300',0xc52b31,155,13500,'trail'],['Honda PCX 160',0x777f8a,115,7800,'biz'],
- ['Kawasaki Z400',0x55a83b,190,14500,'street'],['Kawasaki Z900',0x58a63b,245,28500,'street'],['Kawasaki ZX-6R',0x4a9b36,260,31000,'sport'],['Kawasaki Versys 650',0x65a345,200,24000,'xre'],['Suzuki GSX-R 750',0x1c5c9e,270,27000,'sport'],['Suzuki V-Strom 650',0x9d2d2d,195,22000,'xre'],['Ducati Panigale V4',0xc3262e,315,65000,'sport'],['Ducati Monster',0xc3262e,230,42000,'street'],['Triumph Tiger 900',0x777b72,210,39000,'xre'],['Royal Enfield Classic 350',0x294b35,120,11500,'street'],['Royal Enfield Himalayan',0x777b72,145,14500,'trail'],['Harley-Davidson Iron 883',0x242424,175,33000,'street'],['BMW R 1250 GS',0x2d70a5,220,52000,'xre'],['BMW M 1000 RR',0xe8e8e8,310,72000,'s1000rr'],['KTM Duke 390',0xe87524,175,16500,'street'],['KTM 1290 Super Duke',0xe87524,260,39000,'street'],['Shineray XY 50',0xc52b31,70,1800,'pop'],['Shineray Jet 125',0x222831,105,3200,'biz']].map(v=>({name:v[0],type:'moto',color:v[1],max:v[2],price:v[3],style:v[4]})),
- {name:'Hatch esportivo',type:'car',color:0xb72d31,max:170,price:1800},{name:'Sedã turbo',type:'car',color:0x2e6b9e,max:195,price:2800},{name:'Picape 4x4',type:'car',color:0x777b72,max:155,price:3200},{name:'Skyline R34 (inspirado)',type:'car',color:0x2864b7,max:230,price:6500},{name:'Cupê clássico',type:'car',color:0xc6a13a,max:180,price:2400}
+ {name:'Street 160',type:'moto',color:0xc92c32,max:115,price:0,style:'cg',asset:'red-commuter-motorcycle'},
+ {name:'Trilha 250',type:'moto',color:0xe87524,max:130,price:1800,style:'trail',asset:'orange-dirt-bike'},
+ {name:'Naked 500',type:'moto',color:0x246b9b,max:155,price:4200,style:'street',asset:'naked-street-motorcycle'},
+ {name:'Esportiva Azul 600',type:'moto',color:0x1d3f91,max:190,price:8500,style:'sport',asset:'blue-sport-bike-motorcycle'},
+ {name:'Custom Cruiser 800',type:'moto',color:0x25282d,max:165,price:9200,style:'street',asset:'black-cruiser-motorcycle'},
+ {name:'Ciclomotor 110',type:'moto',color:0x17191d,max:85,price:1500,style:'pop',asset:'black-moped'},
+ {name:'Streetfighter 400',type:'moto',color:0x2876b9,max:175,price:7600,style:'street',asset:'blue-street-motorbike'},
+ {name:'Bobber 500',type:'moto',color:0x8c8c83,max:145,price:7800,style:'street',asset:'bobber-motorcycle'},
+ {name:'Cafe Racer 400',type:'moto',color:0x8c8c83,max:145,price:6500,style:'street',asset:'cafe-racer-motorcycle'},
+ {name:'Hyper Cyber 1000',type:'moto',color:0x65b82e,max:280,price:32000,style:'sport',asset:'cyberpunk-motorcycle'},
+ {name:'Motocross 450',type:'moto',color:0x3e8b58,max:150,price:8900,style:'trail',asset:'green-motocross-bike'},
+ {name:'Scooter Retrô 125',type:'moto',color:0x5d83c7,max:100,price:3200,style:'biz',asset:'mint-green-retro-scooter'},
+ {name:'Scooter Urbana 160',type:'moto',color:0x777f8a,max:115,price:4900,style:'biz',asset:'modern-commuter-scooter'},
+ {name:'Scrambler 500',type:'moto',color:0x777b72,max:160,price:9800,style:'trail',asset:'scrambler-motorcycle'},
+ {name:'Touring 700',type:'moto',color:0x4b9b9a,max:185,price:14500,style:'trail',asset:'touring-motorcycle'},
+ {name:'Big Trail 800',type:'moto',color:0x477d45,max:190,price:16800,style:'xre',asset:'adventure-touring-motorcycle'},
+ {name:'Esportiva Vermelha 1000',type:'moto',color:0xc52b31,max:295,price:28500,style:'sport',asset:'red-sport-bike-motorcycle'},
+ {name:'Clássica 350',type:'moto',color:0x294b35,max:125,price:7200,style:'street',asset:'vintage-classic-motorcycle'},
+ {name:'Hatch esportivo',type:'car',color:0xb72d31,max:170,price:1800,asset:'blue-hatchback-car'},
+ {name:'Sedã turbo',type:'car',color:0x2e6b9e,max:195,price:2800,asset:'silver-sedan-car'},
+ {name:'Picape 4x4',type:'car',color:0x777b72,max:155,price:3200,asset:'blue-pickup-truck'},
+ {name:'Cupê japonês',type:'car',color:0x2864b7,max:230,price:6500,asset:'jdm-tuner-sports-car'},
+ {name:'Cupê clássico',type:'car',color:0xc6a13a,max:180,price:2400,asset:'1960s-fastback-coupe'}
 ];
-
-const externalVehicleAssets={
-  "Street 160": "red-commuter-motorcycle",
-  "Trail 300": "orange-dirt-bike",
-  "Naked 500": "naked-street-motorcycle",
-  "Esportiva 600": "blue-sport-bike-motorcycle",
-  "Custom 250": "black-cruiser-motorcycle",
-  "Racing 1000": "red-sport-bike-motorcycle",
-  "Enduro 250": "green-motocross-bike",
-  "Street 250": "blue-street-motorbike",
-  "Touring 700": "touring-motorcycle",
-  "Supermoto 450": "orange-dirt-bike",
-  "Cafe Racer 400": "cafe-racer-motorcycle",
-  "Scooter 150": "modern-commuter-scooter",
-  "Big Trail 800": "adventure-touring-motorcycle",
-  "Naked 300": "naked-street-motorcycle",
-  "Drag 900": "red-sport-bike-motorcycle",
-  "Kawasaki Ninja H2R": "cyberpunk-motorcycle",
-  "BMW S1000RR": "red-sport-bike-motorcycle",
-  "Honda CG 160 Titan": "red-commuter-motorcycle",
-  "Honda Biz 125": "mint-green-retro-scooter",
-  "Honda XRE 300": "adventure-touring-motorcycle",
-  "Honda Bros 160": "orange-dirt-bike",
-  "Yamaha Fazer FZ25": "blue-street-motorbike",
-  "Yamaha Factor 150": "red-commuter-motorcycle",
-  "Honda Pop 110i": "black-moped",
-  "Yamaha MT-03": "naked-street-motorcycle",
-  "Yamaha MT-07": "naked-street-motorcycle",
-  "Yamaha MT-09": "scrambler-motorcycle",
-  "Yamaha R3": "blue-sport-bike-motorcycle",
-  "Yamaha R1": "red-sport-bike-motorcycle",
-  "Yamaha Lander 250": "green-motocross-bike",
-  "Yamaha Crosser 150": "orange-dirt-bike",
-  "Honda CB 300F": "naked-street-motorcycle",
-  "Honda CB 500F": "blue-street-motorbike",
-  "Honda Hornet 600": "black-cruiser-motorcycle",
-  "Honda CBR 650R": "red-sport-bike-motorcycle",
-  "Honda Africa Twin": "adventure-touring-motorcycle",
-  "Honda Sahara 300": "scrambler-motorcycle",
-  "Honda PCX 160": "modern-commuter-scooter",
-  "Kawasaki Z400": "blue-street-motorbike",
-  "Kawasaki Z900": "black-cruiser-motorcycle",
-  "Kawasaki ZX-6R": "blue-sport-bike-motorcycle",
-  "Kawasaki Versys 650": "touring-motorcycle",
-  "Suzuki GSX-R 750": "red-sport-bike-motorcycle",
-  "Suzuki V-Strom 650": "adventure-touring-motorcycle",
-  "Ducati Panigale V4": "red-sport-bike-motorcycle",
-  "Ducati Monster": "bobber-motorcycle",
-  "Triumph Tiger 900": "touring-motorcycle",
-  "Royal Enfield Classic 350": "vintage-classic-motorcycle",
-  "Royal Enfield Himalayan": "scrambler-motorcycle",
-  "Harley-Davidson Iron 883": "black-cruiser-motorcycle",
-  "BMW R 1250 GS": "adventure-touring-motorcycle",
-  "BMW M 1000 RR": "red-sport-bike-motorcycle",
-  "KTM Duke 390": "naked-street-motorcycle",
-  "KTM 1290 Super Duke": "black-cruiser-motorcycle",
-  "Shineray XY 50": "black-moped",
-  "Shineray Jet 125": "modern-commuter-scooter",
-  "Hatch esportivo": "blue-hatchback-car",
-  "Sedã turbo": "silver-sedan-car",
-  "Picape 4x4": "blue-pickup-truck",
-  "Skyline R34 (inspirado)": "jdm-tuner-sports-car",
-  "Cupê clássico": "1960s-fastback-coupe"
-};
-vehicleCatalog.forEach(v=>{v.asset=externalVehicleAssets[v.name]||null});
+const uniqueMotoAssets=new Set();
+const duplicateMotoAssets=vehicleCatalog.filter(v=>v.type==='moto').filter(v=>{
+ if(!v.asset||uniqueMotoAssets.has(v.asset))return true;
+ uniqueMotoAssets.add(v.asset);return false;
+});
+if(duplicateMotoAssets.length)console.warn('Motos removidas por repetirem o mesmo modelo 3D:',duplicateMotoAssets.map(v=>v.name));
 const owned=new Set(save.owned||['Street 160']);
 const propertyCatalog=[
  {id:'starter',name:'Casa Inicial',price:0,description:'Casa simples gratuita para todo piloto que está começando, com quarto, sala e vaga para uma moto.'},
@@ -507,7 +466,7 @@ function makeCarModel(color){const g=new THREE.Group();box(g,0,.72,0,2.05,.72,4.
  const cap=new THREE.Mesh(new THREE.SphereGeometry(.175,9,7,0,Math.PI*2,0,Math.PI*.55),hair);cap.position.set(0,1.04,-.015);driver.add(cap);
  for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.34,3,6),cloth);arm.position.set(side*.27,.48,.25);arm.rotation.x=-.9;arm.rotation.z=side*.28;driver.add(arm)}
  g.userData.driver=driver;g.traverse(o=>{if(o.isMesh){o.castShadow=!isMobile;o.receiveShadow=!isMobile}});return g}
-function renderVehicleList(){const el=document.getElementById('vehiclePanel');if(!el)return;el.innerHTML='';vehicleCatalog.forEach(v=>{const has=owned.has(v.name)||v.name==='Street 160';const row=document.createElement('div');row.className='vehicleItem';const label=document.createElement('span');label.textContent=(v.type==='moto'?'🏍 ':'🚗 ')+v.name+' · '+v.max+' km/h'+(has?'':' · R$ '+v.price);const btn=document.createElement('button');btn.textContent=has?'USAR':'COMPRAR';btn.onclick=()=>{if(has){swapVehicle(v.name);return}if(save.money<v.price){say('Saldo insuficiente.');return}save.money-=v.price;owned.add(v.name);persist();swapVehicle(v.name)};row.append(label,btn);el.append(row)})}
+function renderVehicleList(){const el=document.getElementById('vehiclePanel');if(!el)return;el.innerHTML='';vehicleCatalog.forEach(v=>{const has=owned.has(v.name)||v.name==='Street 160';const row=document.createElement('div');row.className='vehicleItem';const label=document.createElement('span');label.textContent=(v.type==='moto'?'🏍 ':'🚗 ')+v.name+' · '+v.max+' km/h'+(v.type==='moto'?' · modelo 3D exclusivo':'')+(has?'':' · R$ '+v.price);const btn=document.createElement('button');btn.textContent=has?'USAR':'COMPRAR';btn.onclick=()=>{if(has){swapVehicle(v.name);return}if(save.money<v.price){say('Saldo insuficiente.');return}save.money-=v.price;owned.add(v.name);persist();swapVehicle(v.name)};row.append(label,btn);el.append(row)})}
 function swapVehicle(name){const v=vehicleCatalog.find(x=>x.name===name);if(!v)return;const old=bike.position.clone();scene.remove(bike);bike=v.type==='moto'?makeBike(v.color,v.style||'street'):makeCarModel(v.color);scene.add(bike);bike.position.copy(old);bike.userData.max=v.max/3.6;bike.userData.type=v.type;bike.userData.name=v.name;if(v.asset)attachExternalVehicleModel(bike,v.asset,v.type);save.vehicle=v.name;applyRiderStyle();persist();say(v.name+' selecionado.');renderVehicleList()}
 let missionTarget=null,missionTimer=0,checkpointActive=false,eventMarker=null;
 let gear=1,rpm=1200,clutchHeld=false,raceTarget=null,raceTimer=0;const gearMax=[0,40,75,115,160,225,340];
